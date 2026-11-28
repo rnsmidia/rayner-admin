@@ -382,6 +382,9 @@ if (process.env.NARRATIVA_SUPORTE === '1') {
     },
   });
   diagnosticos(client, { db, logStaff, suporte, canal: STAFF_SUP.diag, contaDoUsuario, contaAtiva });
+  // 28/11/26: botões da sugestão da IA (✅ Enviar / ✏️ Editar / 🔁 Reescrever / 🗑️ Descartar) no #chamados-narrativa. O Mac
+  // (rodada.py) posta a sugestão com o token DESTE bot — o clique vem pra cá e usa o motor do Narrativa (status, N- respondido, aprendizado).
+  require('./cenadrop-sugestoes')(client, { suporte, logStaff });
   console.log('[Narrativa] suporte ligado (NARRATIVA_SUPORTE=1)');
 }
 

@@ -10,6 +10,8 @@
  *   `!aviso <texto>` no Staff publica no #avisos como Equipe CenaDrop.
  * - `!geral <texto>` e `!responder <link> <texto>` no Staff: a equipe fala no servidor sem aparecer.
  * - Botões 🔕 só suporte / 💬 comunidade: tiram/devolvem o cargo Comunidade (#geral e #dicas).
+ * - Cargo @Multi (28/11/26): automático pela tabela multi_uso + botão 🖥️ "Também uso o Multi"; versão nova do Multi
+ *   (versao.json do programa) → anúncio no #avisos só com @Multi. `!aviso multi <texto>` marca só o @Multi.
  * - Tudo fica registrado no #ativacoes do servidor Staff
  *
  * Env: CENADROP_BOT_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_KEY, RESEND_API_KEY
@@ -26,6 +28,12 @@ const GUILD_ID     = '1555365917578240130';
 const STAFF_GUILD  = '1555367221541208105';
 const ROLE_CLIENTE = '1555372672534454282';
 const ROLE_COMUNIDADE = '1557134048491606147';
+// A SALA (28/11/26): @Multi = quem USA o programa CenaDrop Multi. A chave CD- é a mesma do One, então o sinal vem da tabela
+// multi_uso (o programa anota a chave ao conferir — api/admin.js 'multi-discord') ou do botão 🖥️ "Também uso o Multi".
+// A conferência só DÁ o @Multi (não tira de quem marcou no botão); perder o cargo CenaDrop tira o @Multi junto.
+const ROLE_MULTI = '1576262412397711441';
+const MULTI_VERSAO_JSON = 'https://cenadrop-instalado-downloads.vercel.app/versao.json';
+const MULTI_JA_ANUNCIADA = '1.0.2';   // versões até esta não são anunciadas (o @Multi nasceu depois delas)
 const ROLE_NARRATIVA = '1576118645355061348';   // A SALA (28/11/26): quem também é cliente do Narrativa não perde a Comunidade // vê #geral e #dicas; quem escolhe "só suporte" fica sem
 const CH = {
   geral:    '1555365918278684775',
@@ -58,6 +66,13 @@ const normalizarChave = (texto) => {
 };
 const mascarar = (k) => k.length > 8 ? `${k.slice(0, 3)}…${k.slice(-4)}` : '…';
 const mascararEmail = (e) => e.replace(/^(.).*?(.)?@/, (_, a, b) => `${a}***${b || ''}@`);
+// chaves (entre as dadas) que o programa CenaDrop Multi já conferiu
+async function chavesDoMulti(chaves) {
+  if (!chaves.length) return new Set();
+  const { data, error } = await db().from('multi_uso').select('chave').in('chave', chaves);
+  if (error) throw error;
+  return new Set((data || []).map((r) => r.chave));
+}
 
 const client = new Client({ intents: [
   GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers,
@@ -144,17 +159,20 @@ async function ativar(inter) {
   }
 
   const membro = await inter.guild.members.fetch(user.id);
-  await membro.roles.add([ROLE_CLIENTE, ROLE_COMUNIDADE], 'Ativou com chave CenaDrop');
+  const usaMulti = (await chavesDoMulti([lic.key]).catch(() => new Set())).has(lic.key);
+  await membro.roles.add([ROLE_CLIENTE, ROLE_COMUNIDADE, ...(usaMulti ? [ROLE_MULTI] : [])], 'Ativou com chave CenaDrop');
 
   const primeiro = (lic.name || '').split(' ')[0];
-  await logStaff(`✅ Ativou · **${user.username}** \`${user.id}\` · ${lic.name || '—'} · ${mascararEmail(lic.email || '')} · ${lic.source || ''}`);
+  await logStaff(`✅ Ativou · **${user.username}** \`${user.id}\` · ${lic.name || '—'} · ${mascararEmail(lic.email || '')} · ${lic.source || ''}${usaMulti ? ' · 🖥️ Multi' : ''}`);
   return inter.editReply({
     content:
       `✅ **Acesso liberado${primeiro ? `, ${primeiro}` : ''}!** Bem-vindo à A SALA.\n\n` +
       `💬 Apresente-se em <#${CH.geral}>\n` +
       `🛟 Dúvida ou problema? Abra um post em <#${CH.suporte}>\n` +
       `✨ Mostre suas melhores cenas na <#${CH.vitrine}>\n\n` +
-      'Usa o CenaDrop Multi? Volte ao programa e clique em **Já ativei, conferir**.\n\n' +
+      (usaMulti
+        ? '🖥️ Vimos que você usa o **CenaDrop Multi**: você também recebe os avisos dele. Volte ao programa e clique em **Já ativei, conferir**.\n\n'
+        : 'Usa o CenaDrop Multi? Volte ao programa e clique em **Já ativei, conferir** (os avisos do Multi chegam sozinhos depois disso).\n\n') +
       '-# Prefere só o essencial (suporte e avisos), sem a conversa da comunidade? Use o botão abaixo — dá pra voltar quando quiser.',
     components: botoesPreferencia(),
   });
@@ -232,6 +250,12 @@ async function conferirAcessos() {
     for (const l of data.filter(ehCenaDrop)) {
       ativo.set(l.discord_id, ativo.get(l.discord_id) || ativa(l));
     }
+    // discord_id com chave ATIVA que o programa Multi já conferiu → @Multi
+    const ativasLigadas = data.filter((l) => ehCenaDrop(l) && ativa(l));
+    // erro na multi_uso não pode travar a conferência de acessos → segue sem dar @Multi nesta rodada
+    const doMulti = await chavesDoMulti(ativasLigadas.map((l) => l.key)).catch((e) => { console.error('[CenaDrop] multi_uso:', e.message); return new Set(); });
+    const usaMulti = new Set(ativasLigadas.filter((l) => doMulti.has(l.key)).map((l) => l.discord_id));
+    let multiDados = 0;
 
     const guild = await client.guilds.fetch(GUILD_ID);
     const membros = await guild.members.fetch();
@@ -249,7 +273,7 @@ async function conferirAcessos() {
 
       if (temCargo && !ativo.get(m.id)) {
         const motivo = ativo.has(m.id) ? 'chave desativada' : 'sem chave ligada';
-        await m.roles.remove([ROLE_CLIENTE, ...(m.roles.cache.has(ROLE_NARRATIVA) ? [] : [ROLE_COMUNIDADE])].filter((r) => m.roles.cache.has(r)), `Conferência: ${motivo}`);
+        await m.roles.remove([ROLE_CLIENTE, ROLE_MULTI, ...(m.roles.cache.has(ROLE_NARRATIVA) ? [] : [ROLE_COMUNIDADE])].filter((r) => m.roles.cache.has(r)), `Conferência: ${motivo}`);
         removidos++;
         await logStaff(`🚫 Perdeu o acesso · **${m.user.username}** \`${m.id}\` · ${motivo}`);
         if (motivo === 'chave desativada') {
@@ -263,9 +287,14 @@ async function conferirAcessos() {
         devolvidos++;
         await logStaff(`♻️ Acesso devolvido (chave ativa de novo) · **${m.user.username}** \`${m.id}\``);
       }
+      if (ativo.get(m.id) && usaMulti.has(m.id) && !m.roles.cache.has(ROLE_MULTI)) {
+        await m.roles.add(ROLE_MULTI, 'Conferência: usa o CenaDrop Multi');
+        multiDados++;
+        await logStaff(`🖥️ Ganhou o @Multi (o programa conferiu a chave) · **${m.user.username}** \`${m.id}\``);
+      }
     }
-    console.log(`[CenaDrop] conferência: ${membros.size} membros · ${removidos} removidos · ${devolvidos} devolvidos`);
-    return { membros: membros.size, removidos, devolvidos };
+    console.log(`[CenaDrop] conferência: ${membros.size} membros · ${removidos} removidos · ${devolvidos} devolvidos · ${multiDados} @Multi`);
+    return { membros: membros.size, removidos, devolvidos, multi: multiDados };
   } finally {
     conferindo = false;
   }
@@ -322,11 +351,11 @@ async function conferirVersao() {
   }
 }
 
-async function publicarAviso(texto) {
+async function publicarAviso(texto, cargo = ROLE_CLIENTE) {
   const canal = await client.channels.fetch(AVISOS);
   const m = await canal.send({
-    content: `<@&${ROLE_CLIENTE}>`,
-    allowedMentions: { roles: [ROLE_CLIENTE] },
+    content: `<@&${cargo}>`,
+    allowedMentions: { roles: [cargo] },
     embeds: [{ title: '📢 Aviso', description: texto.slice(0, 4000), color: COR, footer: { text: 'Equipe A Sala' }, timestamp: new Date().toISOString() }],
   });
   return m.url;
@@ -372,9 +401,12 @@ async function mandarDM(alvo, texto, quem) {
 }
 
 async function avisoDoStaff(msg) {
-  const texto = msg.content.replace(/^!aviso\s*/i, '').trim();
-  if (!texto) return msg.reply('Escreva o aviso depois do comando. Ex.: `!aviso O Google Flow está instável agora; se der erro, espere 1 hora e tente de novo.`');
-  await msg.reply(`✅ Publicado no #avisos: ${await publicarAviso(texto)}`);
+  let texto = msg.content.replace(/^!aviso\s*/i, '').trim();
+  // `!aviso multi <texto>` → marca só o @Multi (quem usa o programa); sem "multi" → @CenaDrop (todos com chave)
+  const soMulti = /^multi\b/i.test(texto);
+  if (soMulti) texto = texto.replace(/^multi\s*/i, '');
+  if (!texto) return msg.reply('Escreva o aviso depois do comando. Ex.: `!aviso O Google Flow está instável agora; se der erro, espere 1 hora e tente de novo.` (Só pra quem usa o Multi: `!aviso multi <texto>`.)');
+  await msg.reply(`✅ Publicado no #avisos${soMulti ? ' (só @Multi)' : ''}: ${await publicarAviso(texto, soMulti ? ROLE_MULTI : ROLE_CLIENTE)}`);
 }
 
 // ── "só suporte" × "comunidade" (cargo Comunidade liga/desliga #geral e #dicas) ──
@@ -394,6 +426,58 @@ async function preferencia(inter) {
   } catch (err) {
     console.error('[CenaDrop] preferência:', err.message);
     try { await inter.reply({ content: '😕 Algo deu errado. Tente de novo em instantes.', flags: MessageFlags.Ephemeral }); } catch (_) {}
+  }
+}
+
+// ── 🖥️ "Também uso o Multi" (botão no #ativar-acesso): liga/desliga o @Multi de quem já tem o cargo CenaDrop ──
+async function botaoMulti(inter) {
+  try {
+    const membro = await inter.guild.members.fetch(inter.user.id);
+    if (!membro.roles.cache.has(ROLE_CLIENTE)) {
+      return inter.reply({ content: '🔑 Primeiro ative seu acesso com a chave do CenaDrop: botão **🔑 Ativar meu acesso** aqui no <#1555372696383262730>. O Multi usa a mesma chave.', flags: MessageFlags.Ephemeral });
+    }
+    if (membro.roles.cache.has(ROLE_MULTI)) {
+      await membro.roles.remove(ROLE_MULTI, 'Botão: não usa o Multi');
+      await logStaff(`🖥️ Tirou o @Multi pelo botão · **${inter.user.username}** \`${inter.user.id}\``);
+      return inter.reply({ content: '🖥️ Pronto, tirei o cargo **Multi**. Você não recebe mais os avisos do CenaDrop Multi (os do CenaDrop One continuam). Clique de novo quando quiser voltar.', flags: MessageFlags.Ephemeral });
+    }
+    await membro.roles.add(ROLE_MULTI, 'Botão: também usa o Multi');
+    await logStaff(`🖥️ Ganhou o @Multi pelo botão · **${inter.user.username}** \`${inter.user.id}\``);
+    return inter.reply({ content: '🖥️ Pronto! Agora você recebe os avisos do **CenaDrop Multi** (versão nova do programa e instabilidades). Dúvida no Multi? Abra um post no <#' + CH.suporte + '> com a etiqueta **Multi**.', flags: MessageFlags.Ephemeral });
+  } catch (err) {
+    console.error('[CenaDrop] botão Multi:', err.message);
+    try { await inter.reply({ content: '😕 Algo deu errado. Tente de novo em instantes.', flags: MessageFlags.Ephemeral }); } catch (_) {}
+  }
+}
+
+// ── versão nova do CenaDrop Multi (versao.json do programa) → #avisos só com @Multi ──
+const maiorVersao = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+async function conferirVersaoMulti() {
+  try {
+    const info = await (await fetch(`${MULTI_VERSAO_JSON}?t=${Date.now()}`)).json();
+    const v = String(info.versao || '');
+    if (!/^\d+\.\d+\.\d+$/.test(v) || !maiorVersao(v, MULTI_JA_ANUNCIADA)) return;
+    const canal = await client.channels.fetch(AVISOS);
+    const recentes = await canal.messages.fetch({ limit: 50 });
+    const titulo = `🖥️ CenaDrop Multi ${v} disponível`;
+    if ([...recentes.values()].some((m) => m.author.id === client.user.id && m.embeds[0]?.title === titulo)) return; // já anunciada
+    const data = String(info.data || '').split('-').reverse().join('/');
+    const notas = (info.notas || []).slice(0, 4).map((n) => `• ${n}`).join('\n');
+    await canal.send({
+      content: `<@&${ROLE_MULTI}>`,
+      allowedMentions: { roles: [ROLE_MULTI] },
+      embeds: [{
+        title: titulo,
+        description: `Lançada em ${data}\n\n${notas ? `**O que mudou:**\n${notas}\n\n` : ''}O programa avisa sozinho quando abre. Se preferir, baixe de novo pelo botão abaixo.`,
+        color: COR, footer: { text: 'Equipe A Sala' },
+      }],
+      components: [new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(`Baixar o Multi ${v}`).setEmoji('⬇️').setURL('https://www.cenadrop.com.br/download#multi'))],
+    });
+    await logStaff(`🖥️ Versão ${v} do Multi anunciada no #avisos (@Multi)`);
+  } catch (err) {
+    console.error('[CenaDrop] erro ao conferir versão do Multi:', err.message);
   }
 }
 
@@ -435,6 +519,8 @@ client.once('clientReady', async () => {
   setInterval(conferirComAviso, CONFERIR_A_CADA);
   setTimeout(conferirVersao, 90 * 1000);
   setInterval(conferirVersao, CONFERIR_A_CADA);
+  setTimeout(conferirVersaoMulti, 120 * 1000);
+  setInterval(conferirVersaoMulti, CONFERIR_A_CADA);
 });
 
 // Botões "🔑 Ativar meu acesso" / "📧 Não sei minha chave" → caixinha (sem precisar digitar comando)
@@ -502,6 +588,7 @@ client.on('interactionCreate', async (inter) => {
     return;
   }
   if (inter.isButton() && inter.customId.startsWith('pref:')) return preferencia(inter);
+  if (inter.isButton() && inter.customId === 'multi:usar') return botaoMulti(inter);
   if (!inter.isChatInputCommand() || inter.guildId !== GUILD_ID) return;
   try {
     // Resposta sempre privada: chave e e-mail nunca aparecem pros outros
@@ -524,8 +611,10 @@ client.on('guildMemberAdd', async (member) => {
       .from('licenses')
       .select('key, active, status, product')
       .eq('discord_id', member.id);
-    if ((data || []).filter(ehCenaDrop).some(ativa)) {
-      await member.roles.add([ROLE_CLIENTE, ROLE_COMUNIDADE], 'Voltou ao servidor com chave ativa');
+    const ativas = (data || []).filter(ehCenaDrop).filter(ativa);
+    if (ativas.length) {
+      const multi = (await chavesDoMulti(ativas.map((l) => l.key)).catch(() => new Set())).size > 0;
+      await member.roles.add([ROLE_CLIENTE, ROLE_COMUNIDADE, ...(multi ? [ROLE_MULTI] : [])], 'Voltou ao servidor com chave ativa');
       await logStaff(`↩️ Voltou e recuperou o cargo · **${member.user.username}** \`${member.id}\``);
     }
   } catch (err) {
