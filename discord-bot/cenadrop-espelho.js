@@ -68,6 +68,10 @@ module.exports = function espelho(client) {
     }
     const corpo = textoLegivel(msg);
     if (corpo) partes.push(corpo);
+    if (msg.poll?.question?.text) {   // 29/11/26: enquete não tem texto nem anexo → sem isto a cópia sumia
+      const fim = msg.poll.expiresTimestamp ? ` · termina <t:${Math.floor(msg.poll.expiresTimestamp / 1000)}:R>` : '';
+      partes.push(`📊 **Enquete:** ${msg.poll.question.text}\n${[...msg.poll.answers.values()].map((a) => `• ${a.text || '—'}`).join('\n')}\n-# votos só lá no canal${fim}`);
+    }
     const files = [];
     for (const a of msg.attachments.values()) {
       if (a.size <= LIMITE_ANEXO) files.push({ attachment: a.url, name: a.name });
@@ -110,6 +114,19 @@ module.exports = function espelho(client) {
     return achada ? { canal: canalOrigem, id: achada.id } : null;
   }
 
+  // enquete (poll) do Discord → formato de envio: mesma pergunta, mesmas opções, o tempo que ainda falta (1 h a 32 dias)
+  function enqueteDe(msg) {
+    const p = msg.poll;
+    if (!p?.question?.text) return null;
+    const falta = (p.expiresTimestamp || Date.now() + 24 * 3600 * 1000) - Date.now();
+    return {
+      question: { text: p.question.text.slice(0, 300) },
+      answers: [...p.answers.values()].slice(0, 10).map((a) => ({ text: (a.text || '—').slice(0, 55), ...(a.emoji ? { emoji: a.emoji.id || a.emoji.name } : {}) })),
+      duration: Math.min(768, Math.max(1, Math.round(falta / 3600000))),
+      allowMultiselect: !!p.allowMultiselect,
+    };
+  }
+
   // a equipe responde pelo espelho → vai pra aba de verdade como "Equipe A Sala"
   async function responderPeloEspelho(msg) {
     if (msg.author.bot || msg.webhookId) return;
@@ -121,7 +138,8 @@ module.exports = function espelho(client) {
     const txt = (msg.content || '').trim();
     if (txt.startsWith('//')) return msg.react('📝').catch(() => {});
     const files = [...msg.attachments.values()].map((a) => ({ attachment: a.url, name: a.name }));
-    if (!txt && !files.length) return;
+    const enquete = enqueteDe(msg);   // 29/11/26: enquete feita no espelho → a mesma enquete na aba (antes era ignorada calada)
+    if (!txt && !files.length && !enquete) return;
     try {
       let alvo = null;
       if (msg.reference?.messageId) {
@@ -132,13 +150,19 @@ module.exports = function espelho(client) {
       const destino = await client.channels.fetch(destinoId);
       const original = alvo ? await destino.messages.fetch(alvo.id).catch(() => null) : null;
       const quem = original && !original.author.bot ? original.author.id : null;
-      await destino.send({
-        content: quem ? `<@${quem}>` : undefined,
-        embeds: txt ? [{ author: { name: 'Equipe A Sala', icon_url: client.user.displayAvatarURL() }, description: txt.slice(0, 4000), color: 0x7C3AED }] : [],
-        files,
-        ...(original ? { reply: { messageReference: original.id, failIfNotExists: false } } : {}),
-        allowedMentions: { users: quem ? [quem] : [], repliedUser: !!quem },
-      });
+      const resposta = original ? { reply: { messageReference: original.id, failIfNotExists: false } } : {};
+      if (txt || files.length) {
+        await destino.send({
+          content: quem ? `<@${quem}>` : undefined,
+          embeds: txt ? [{ author: { name: 'Equipe A Sala', icon_url: client.user.displayAvatarURL() }, description: txt.slice(0, 4000), color: 0x7C3AED }] : [],
+          files,
+          ...resposta,
+          allowedMentions: { users: quem ? [quem] : [], repliedUser: !!quem },
+        });
+      }
+      if (enquete) {
+        await destino.send({ poll: enquete, ...(txt || files.length ? {} : resposta), allowedMentions: { users: [], repliedUser: false } });
+      }
       await msg.react('✅').catch(() => {});
     } catch (e) {
       console.error('[Espelho] responder:', e.message);
