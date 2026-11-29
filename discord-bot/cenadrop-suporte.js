@@ -1053,6 +1053,29 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     await atualizarFila();
   }
 
+  // 28/11/26: os códigos que entraram no chamado DEPOIS de aberto (cartões "🩺 Outro diagnóstico do mesmo aluno" e
+  // "🧰 Diagnóstico enviado", sempre postados por este bot com o código no começo) também são do chamado. Antes, a reconstrução
+  // só lia o campo "Diagnóstico" da 1ª mensagem: depois de um reinício o diagnóstico parecia órfão e o cartão era postado de
+  // novo (D-45GK no chamado D-TFD6, 18:17 e 19:14 do mesmo dia). Só esses cartões contam: código citado pela equipe num texto
+  // pode ser de outro aluno e não pode ligar o diagnóstico dele a este chamado.
+  async function codigosQueChegaramDepois(st) {
+    const codigos = new Set();
+    let antes;
+    for (let pagina = 0; pagina < 5; pagina++) {
+      const msgs = await st.messages.fetch({ limit: 100, ...(antes ? { before: antes } : {}) }).catch(() => null);
+      if (!msgs?.size) break;
+      for (const m of msgs.values()) {
+        const e = m.author?.id === client.user.id ? m.embeds?.[0] : null;
+        if (!/^(🩺 Outro diagnóstico|🧰 Diagnóstico enviado)/.test(e?.title || '')) continue;
+        const c = (e.description || '').match(PADRAO_DIAG)?.[0];
+        if (c) codigos.add(c);
+      }
+      if (msgs.size < 100) break;
+      antes = [...msgs.keys()].reduce((a, b) => (BigInt(a) < BigInt(b) ? a : b));
+    }
+    return codigos;
+  }
+
   async function reconstruirFila(nomeFila, forumId) {
     const forum = await client.channels.fetch(forumId);
     const ativos = await forum.threads.fetchActive();
@@ -1075,6 +1098,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
         chamados.get(ref[1]).email = (dm?.email || '').toLowerCase() || null;
       }
       anotarCodigo(ref[1], ini.embeds[0].fields?.find((f) => f.name === 'Diagnóstico')?.value?.match(PADRAO_DIAG)?.[0]);
+      if (cfg.diag) for (const c of await codigosQueChegaramDepois(st)) anotarCodigo(ref[1], c);
       doStaff.set(st.id, ref[1]);
     }
   }
