@@ -38,10 +38,57 @@ async function enviarEmail({ para, nome, codigo, texto }) {
   if (!r.ok) throw new Error(`e-mail recusado (${r.status})`);
 }
 
+// ── Fase B2 (30/11/26): campos da janela nova do 🛟 (etapa, frequência, extra = versão/deploy/print/âncora) ──
+// nomes iguais aos de lib/diagEtapas.ts do Narrativa (o aluno escolhe em "Onde aconteceu?")
+const ETAPA_NOME = {
+  radar: 'Radar', ramifica: 'Ramifica', filtro: 'Filtro', canal: 'Canal', titulos: 'Títulos', roteiro: 'Roteiro',
+  personagens: 'Personagens', cenas: 'Prompts das cenas', thumbnail: 'Thumbnail', descricao: 'Descrição e TAG',
+  post: 'YouTube Post', voz: 'Voz', sync: 'Sync Longa', 'sync-curta': 'Sync Curta', shorts: 'Shorts',
+  elo: 'Elo IA', conta: 'Conta e acesso', outro: 'Outro',
+};
+const FREQ_NOME = { sempre: 'acontece sempre', 'as-vezes': 'acontece às vezes', primeira: 'primeira vez' };
+const textoEtapa = (d) => (d.etapa || d.frequencia
+  ? [ETAPA_NOME[d.etapa] || d.etapa || 'etapa ?', FREQ_NOME[d.frequencia] || d.frequencia].filter(Boolean).join(' · ') : null);
+const textoVersao = (d) => (d.extra?.versao_site || d.extra?.deploy
+  ? [d.extra.versao_site, d.extra.deploy && `deploy ${String(d.extra.deploy).replace(/\.vercel\.app$/, '')}`].filter(Boolean).join(' · ') : null);
+const hora = (t) => new Date(t).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+// passo = tela aberta ou clique; o clique no próprio 🛟 não conta
+const ehPasso = (l) => l && (l.o === 'tela' || l.o === 'clique') && !/código de diagnóstico|preciso de ajuda/i.test(l.x || '');
+const textoPasso = (l) => `${hora(l.t)} · ${l.o === 'clique' ? `clicou em “${String(l.x).slice(0, 70)}”` : `abriu ${String(l.x).slice(0, 70)}`}`;
+// "o que ele fez antes": com âncora = os passos antes do 1º erro (desde o último envio) + o erro;
+// sem âncora (não houve erro desde o último envio) = os passos antes de pedir ajuda
+function passosAntes(d) {
+  const a = d.extra?.ancora;
+  if (a?.erro) {
+    const p = (a.antes || []).filter(ehPasso).slice(-6).map(textoPasso);
+    return { nome: 'O que fez antes do erro', linhas: [...p, `⛔ ${hora(a.erro.t)} · erro (${a.erro.o}): ${String(a.erro.x).slice(0, 160)}`] };
+  }
+  const p = (d.linhas || []).filter(ehPasso).slice(-6).map(textoPasso);
+  return p.length ? { nome: 'O que fez antes de pedir ajuda', linhas: p } : null;
+}
+// o link do print vale 30 dias: o cartão leva a IMAGEM anexada (fica no Discord); se não baixar, vai o link
+async function baixarPrint(d) {
+  const url = d.extra?.print?.url;
+  if (!url) return null;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const b = Buffer.from(await r.arrayBuffer());
+    if (b.length > 8 * 1024 * 1024) throw new Error('maior que 8 MB');
+    const ext = (String(d.extra.print.caminho || '').match(/\.(jpe?g|png|webp)$/i) || [, 'jpg'])[1].toLowerCase();
+    return { attachment: b, name: `${d.codigo}-print.${ext}` };
+  } catch (err) {
+    console.error(`[Diagnósticos Narrativa] print do ${d.codigo} não baixou:`, err.message);
+    return null;
+  }
+}
+
 const textoDiag = (d, codigo) => {
   if (!codigo) return '⚠️ Sem diagnóstico ainda';
   if (!d) return `\`${codigo}\` (não encontrado)`;
+  const et = textoEtapa(d), ver = textoVersao(d);
   return [`\`${d.codigo}\` · ${d.pagina || '?'} · ${d.navegador || '?'} · ${d.sistema || '?'} · ${textoElo(d.elo)} · ${d.n_linhas || 0} linhas`,
+    et ? `Etapa: ${et}` : null, ver ? `Site: ${ver}` : null, d.extra?.print?.url ? 'Com print (no cartão)' : null,
     d.resumo ? `Resumo: ${d.resumo}` : null, d.mensagem ? `Recado: "${d.mensagem}"` : null,
     'Pacote completo no cartão do #diagnosticos-narrativa'].filter(Boolean).join('\n').slice(0, 1000);
 };
@@ -67,10 +114,10 @@ const cfg = (db, contaAtiva) => {
     diag: true,
     pedirDiag: true,
     tabelaDiag: 'narrativa_diagnosticos',
-    camposDiag: 'codigo, criado, pagina, navegador, sistema, mensagem, resumo, n_linhas, elo',
+    camposDiag: 'codigo, criado, pagina, navegador, sistema, mensagem, resumo, n_linhas, elo, etapa, frequencia, extra',
     camposAluno: 'user_id',
     textoDiag,
-    linhaCaso: (d) => `${d.codigo} · ${d.pagina || '?'} · ${textoElo(d.elo)} · ${d.resumo || 'nada fora do normal'}${d.mensagem ? ` · recado: "${d.mensagem}"` : ''}`,
+    linhaCaso: (d) => `${d.codigo} · ${d.pagina || '?'}${textoEtapa(d) && !String(d.resumo || '').includes(ETAPA_NOME[d.etapa] || '\u0000') ? ` · etapa: ${textoEtapa(d)}` : ''} · ${textoElo(d.elo)} · ${d.resumo || 'nada fora do normal'}${d.mensagem ? ` · recado: "${d.mensagem}"` : ''}`,
     tagDoDiag,
     enviarEmail,
     contaDoDiag: async (d) => {
@@ -117,22 +164,29 @@ function diagnosticos(client, { db, logStaff, suporte, canal: CANAL, contaDoUsua
         : u?.discord_id ? '📌 vai virar chamado (se o aluno não abrir post em 10 min, o bot abre por ele)'
           : '📧 sem Discord → virou chamado 📧 (a resposta sai por e-mail)';
       const trabalhos = (d.linha_tempo || []).slice(-3).map((w) => `${w.tipo}: ${w.desfecho}${w.motivo ? ` · ${String(w.motivo).slice(0, 120)}` : ''}`).join('\n');
+      const et = textoEtapa(d), ver = textoVersao(d), passos = passosAntes(d);
+      const print = await baixarPrint(d);
       const m = await canal.send({
         embeds: [{
           title: `🩺 ${d.codigo} · ${d.nome || 'sem nome'}`,
           description: d.mensagem ? `**Recado do aluno:** "${d.mensagem.slice(0, 1500)}"` : '_(sem recado)_',
           color: 0xEAB308,
           fields: [
+            ...(et ? [{ name: 'Etapa · frequência', value: et, inline: true }] : []),
+            ...(ver ? [{ name: 'Versão do site', value: ver.slice(0, 200), inline: true }] : []),
             { name: 'Resumo', value: (d.resumo || 'nada fora do normal').slice(0, 1000), inline: false },
+            ...(passos ? [{ name: passos.nome, value: passos.linhas.join('\n').slice(0, 1000), inline: false }] : []),
+            ...(!print && d.extra?.print?.url ? [{ name: 'Print', value: `[abrir o print](${d.extra.print.url}) _(o link vale 30 dias)_`, inline: false }] : []),
             { name: 'Ambiente', value: `${d.pagina || '?'} · ${d.navegador || '?'} · ${d.sistema || '?'} · ${textoElo(d.elo)} · CenaDrop ${d.cenadrop?.ok ? `v${d.cenadrop.versao || '?'}` : 'desligado'} · ${d.n_linhas || 0} linhas`, inline: false },
             ...(trabalhos ? [{ name: 'Últimos trabalhos', value: trabalhos.slice(0, 1000), inline: false }] : []),
             { name: 'Aluno', value: `${mascararEmail(d.email)} · ${u ? `${u.origin || '—'} · ${contaAtiva(u) ? 'ativa ✅' : 'SEM ACESSO ⛔'}` : 'conta não encontrada'}`, inline: false },
             { name: 'A resposta vai por', value: destino, inline: false },
           ],
+          ...(print ? { image: { url: `attachment://${print.name}` } } : {}),
           footer: { text: `Detalhe completo: arquivo ${d.codigo}.json · diag:${d.id}` },
           timestamp: d.criado,
         }],
-        files: [{ attachment: Buffer.from(JSON.stringify(d, null, 1)), name: `${d.codigo}.json` }],
+        files: [{ attachment: Buffer.from(JSON.stringify(d, null, 1)), name: `${d.codigo}.json` }, ...(print ? [print] : [])],
       });
       await db().from('narrativa_diagnosticos').update({ avisado_em: new Date().toISOString(), staff_msg_id: m.id }).eq('id', d.id);
       if (chamado) await suporte.ligarCartaoDiag(d.codigo, suporte.staffDe(chamado));
