@@ -48,7 +48,7 @@ const CH = {
 // Comunidade só sai se a pessoa não for cliente de outra ferramenta
 const cargosAoPerder = (m) => [ROLE_CLIENTE, ...(ROLE_OUTROS_CLIENTES.some((r) => m.roles.cache.has(r)) ? [] : [ROLE_COMUNIDADE])].filter((r) => m.roles.cache.has(r));
 const APP     = 'https://narrativaia.com.br/narrativa-ia';
-const PERFIL  = `${APP}/perfil`;
+const PERFIL  = `${APP}/perfil#discord`; // caixa "Comunidade e suporte no Discord" (liberada pros alunos 30/11, Narrativa f1fee0b)
 const PLANOS  = 'https://narrativaia.com.br/planos';
 const COR = 0x7C5CF8;
 const CONFERIR_A_CADA = 30 * 60 * 1000;
