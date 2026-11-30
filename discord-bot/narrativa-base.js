@@ -32,6 +32,8 @@ const campo = (e, nome) => (e?.fields || []).find((f) => f.name === nome)?.value
 const casoDe = (e) => (e?.footer?.text || '').match(/caso:(\S+)/)?.[1] || null;
 const estadoDe = (e) => (e?.footer?.text || '').split(' · ')[0];
 const textoEtapa = (id) => (id && ETAPAS[id] ? `\`${id}\` · ${ETAPAS[id]}` : '—');
+// chamado aberto pelo bot a partir do diagnóstico: o "problema" guardado é a mensagem do bot, não o que o aluno disse
+const ehAberturaDoBot = (s) => /recebemos o seu diagn[oó]stico|^<@\d+>/i.test(String(s || '').trim());
 const slug = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // o rascunho que está no cartão (o Mac e o ✏️ Editar escrevem no mesmo formato)
@@ -66,9 +68,18 @@ module.exports = function baseNarrativa(client, { db, logStaff, canal }) {
   // chamado do Narrativa resolvido (gancho cfg.aoResolver do motor de suporte)
   async function propor({ cid, staffId, titulo }) {
     const { data: caso } = await db().from('suporte_casos')
-      .select('thread_id, titulo, assunto, problema, resposta_equipe').eq('thread_id', cid).maybeSingle();
+      .select('thread_id, titulo, assunto, problema, resposta_equipe, diag_codigos').eq('thread_id', cid).maybeSingle();
     if (!caso?.resposta_equipe) return;   // sem resposta da equipe = nada a ensinar
+    let pergunta = caso.problema;
+    if (!pergunta || ehAberturaDoBot(pergunta)) {   // usa o recado que o aluno escreveu no 🛟
+      const cods = (caso.diag_codigos || []).filter((c) => /^N-/.test(c));
+      const { data: dd } = cods.length ? await db().from('narrativa_diagnosticos').select('codigo, mensagem').in('codigo', cods) : { data: [] };
+      const recados = (dd || []).filter((d) => d.mensagem).map((d) => `${d.codigo}: "${d.mensagem}"`);
+      pergunta = recados.length ? `(recado no diagnóstico) ${recados.join(' · ')}` : '(o aluno não escreveu: chamado aberto pelo bot a partir do diagnóstico)';
+    }
     const ch = await client.channels.fetch(canal);
+    // link normal: a menção <#thread> vira "#desconhecido" quando o chamado é fechado
+    const linkChamado = staffId ? `[abrir o chamado](https://discord.com/channels/${ch.guildId}/${staffId})` : 'chamado 📧';
     const recentes = [...(await ch.messages.fetch({ limit: 50 })).values()];
     if (recentes.some((m) => m.author.id === client.user.id && casoDe(m.embeds[0]) === cid && PENDENTE.test(estadoDe(m.embeds[0])))) return;
     await ch.send({
@@ -76,8 +87,8 @@ module.exports = function baseNarrativa(client, { db, logStaff, canal }) {
         title: '📚 Virar resposta da base?', color: COR,
         description: '⏳ A IA está escrevendo o rascunho a partir deste chamado (1 a 3 min, com o Mac e o Elo IA ligados). Se preferir, escreva você mesmo em ✏️ Editar.',
         fields: [
-          { name: 'De onde veio', value: `${staffId ? `<#${staffId}>` : 'chamado 📧'} · ${(caso.titulo || titulo || '—').slice(0, 200)}${caso.assunto ? ` · assunto: ${caso.assunto}` : ''}`.slice(0, 1024) },
-          { name: 'O aluno perguntou', value: (caso.problema || '(sem texto)').slice(0, 600) },
+          { name: 'De onde veio', value: `${linkChamado} · ${(caso.titulo || titulo || '—').slice(0, 200)}${caso.assunto ? ` · assunto: ${caso.assunto}` : ''}`.slice(0, 1024) },
+          { name: 'O aluno perguntou', value: pergunta.slice(0, 600) },
           { name: 'A equipe respondeu', value: caso.resposta_equipe.slice(0, 1000) },
         ],
         footer: { text: `gerando · caso:${cid}` },
