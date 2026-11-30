@@ -352,13 +352,17 @@ client.on('messageCreate', async (msg) => {
 // Ligado pela env NARRATIVA_SUPORTE=1 no Railway (05/11/26). Diagnóstico N-XXXX: narrativa-diagnosticos.js (E7). Base de
 // respostas vazia até a E5 (o bot responde "ainda não tenho resposta pronta" e o post vira chamado no Estagiário).
 const STAFF_SUP = { chamados: '1562683808803725312', fila: '1562683811118973029', diag: '1562683817611755530' };
+const STAFF_BASE = '1576960185535176796';   // #base-narrativa (Fase B4, 30/11/26): cartões "📚 Virar resposta da base?"
 if (process.env.NARRATIVA_SUPORTE === '1') {
   const { diagnosticos, cfg: cfgDiag } = require('./narrativa-diagnosticos');
   const { contaDoUsuario, ...diagDoSuporte } = cfgDiag(db, contaAtiva);
+  // Fase B4 (30/11/26): chamado resolvido com resposta da equipe → "📚 Virar resposta da base?" no #base-narrativa
+  const baseNarr = require('./narrativa-base')(client, { db, logStaff, canal: STAFF_BASE });
   const suporte = require('./cenadrop-suporte')(client, {
     db, logStaff,
     cfg: {
       ...diagDoSuporte,
+      aoResolver: baseNarr.propor,
       produto: 'narrativa',
       guild: GUILD_ID,
       staffGuild: STAFF_GUILD,
@@ -385,6 +389,7 @@ if (process.env.NARRATIVA_SUPORTE === '1') {
   // 28/11/26: botões da sugestão da IA (✅ Enviar / ✏️ Editar / 🔁 Reescrever / 🗑️ Descartar) no #chamados-narrativa. O Mac
   // (rodada.py) posta a sugestão com o token DESTE bot — o clique vem pra cá e usa o motor do Narrativa (status, N- respondido, aprendizado).
   require('./cenadrop-sugestoes')(client, { suporte, logStaff });
+  baseNarr.ligar(suporte);
   console.log('[Narrativa] suporte ligado (NARRATIVA_SUPORTE=1)');
 }
 

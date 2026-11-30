@@ -681,6 +681,9 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     const thCaso = ehEmail ? null : await client.channels.fetch(cid).catch(() => null);
     if (ehEmail) await salvarCasoEmail(cid, c, quem);
     if (thCaso) await salvarCaso(thCaso, { resolvidoPor: quem === 'equipe' ? 'equipe' : quem === 'prazo' ? 'bot' : 'cliente', staffId: c.staffId });
+    // Fase B4 (30/11/26): o produto pode propor "virar resposta da base" com o caso já salvo (só o Narrativa usa; não trava o resolver)
+    if (cfg.aoResolver) Promise.resolve().then(() => cfg.aoResolver({ cid, staffId: c.staffId, titulo: c.titulo, quem }))
+      .catch((err) => console.error(`${TAG} aoResolver:`, err.message));
     // diagnóstico citado e que ninguém respondeu → fecha junto com o chamado
     const codigosChamado = [...(codigosDe.get(cid) || [])];
     if (codigosChamado.length && cfg.diag) {
@@ -1140,6 +1143,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     ligarCartaoDiag,
     staffDe: (cid) => chamados.get(cid)?.staffId,
     cidDoStaff: (staffId) => doStaff.get(staffId) || null,
+    carregarBase,   // Fase B4: resposta aprovada no #base-narrativa já vale sem esperar os 5 min
   };
 };
 
