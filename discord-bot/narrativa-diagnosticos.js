@@ -83,13 +83,38 @@ async function baixarPrint(d) {
   }
 }
 
+// ── 30/11/26 (Narrativa commit 16582d6): canal DESTE diagnóstico, última tela e "antes do último envio" ──
+// canal = estado.canalId (vem da página ou do Studio); o nome sai do servidor.canais DESTE diagnóstico — nunca de outro canal da conta
+function textoCanal(d) {
+  const e = d.estado || {};
+  if (e.canalId == null || e.canalId === '') return null;
+  const c = (d.servidor?.canais || []).find((x) => String(x.canal) === String(e.canalId));
+  const de = e.canalDe === 'studio' ? ', pelo Studio' : e.canalDe === 'rota' ? ', pela página' : '';
+  const t = e.tituloAtivo ? (c?.titulos || []).find((x) => x.id === e.tituloAtivo) : null;
+  return [`${c?.nome || e.canalNome || 'canal'} (canal ${e.canalId}${de})`,
+    t?.titulo ? `Título: ${String(t.titulo).slice(0, 150)}` : null].filter(Boolean).join('\n');
+}
+// o botão foi apertado numa aba e a última tela registrada é outra → mostra as duas
+function textoTela(d) {
+  const u = d.estado?.ultimaTela;
+  if (!u?.x || u.x === d.pagina) return null;
+  return `botão apertado em \`${d.pagina || '?'}\`\núltima tela registrada: \`${String(u.x).slice(0, 150)}\`${u.t ? ` (${hora(u.t)})` : ''} · outra aba?`;
+}
+// o resumo conta só desde o diagnóstico anterior; o mais velho vem no fim "(antes do último envio: …)"
+function partesResumo(r) {
+  const s = String(r || '');
+  const m = s.match(/\s*\(antes do último envio: ([\s\S]*)\)\s*$/);
+  return m ? { atual: s.slice(0, m.index).trim(), antes: m[1].trim() } : { atual: s.trim(), antes: null };
+}
+
 const textoDiag = (d, codigo) => {
   if (!codigo) return '⚠️ Sem diagnóstico ainda';
   if (!d) return `\`${codigo}\` (não encontrado)`;
-  const et = textoEtapa(d), ver = textoVersao(d);
+  const et = textoEtapa(d), ver = textoVersao(d), can = textoCanal(d), tela = textoTela(d), r = partesResumo(d.resumo);
   return [`\`${d.codigo}\` · ${d.pagina || '?'} · ${d.navegador || '?'} · ${d.sistema || '?'} · ${textoElo(d.elo)} · ${d.n_linhas || 0} linhas`,
-    et ? `Etapa: ${et}` : null, ver ? `Site: ${ver}` : null, d.extra?.print?.url ? 'Com print (no cartão)' : null,
-    d.resumo ? `Resumo: ${d.resumo}` : null, d.mensagem ? `Recado: "${d.mensagem}"` : null,
+    et ? `Etapa: ${et}` : null, can ? `Canal: ${can.replace('\n', ' · ')}` : null, tela ? `Tela: ${tela.replace('\n', ' · ')}` : null,
+    ver ? `Site: ${ver}` : null, d.extra?.print?.url ? 'Com print (no cartão)' : null,
+    r.atual ? `Resumo: ${r.atual}` : null, r.antes ? `(antes do último envio: ${r.antes})` : null, d.mensagem ? `Recado: "${d.mensagem}"` : null,
     'Pacote completo no cartão do #diagnosticos-narrativa'].filter(Boolean).join('\n').slice(0, 1000);
 };
 
@@ -165,6 +190,7 @@ function diagnosticos(client, { db, logStaff, suporte, canal: CANAL, contaDoUsua
           : '📧 sem Discord → virou chamado 📧 (a resposta sai por e-mail)';
       const trabalhos = (d.linha_tempo || []).slice(-3).map((w) => `${w.tipo}: ${w.desfecho}${w.motivo ? ` · ${String(w.motivo).slice(0, 120)}` : ''}`).join('\n');
       const et = textoEtapa(d), ver = textoVersao(d), passos = passosAntes(d);
+      const can = textoCanal(d), tela = textoTela(d), r = partesResumo(d.resumo);
       const print = await baixarPrint(d);
       const m = await canal.send({
         embeds: [{
@@ -174,7 +200,10 @@ function diagnosticos(client, { db, logStaff, suporte, canal: CANAL, contaDoUsua
           fields: [
             ...(et ? [{ name: 'Etapa · frequência', value: et, inline: true }] : []),
             ...(ver ? [{ name: 'Versão do site', value: ver.slice(0, 200), inline: true }] : []),
-            { name: 'Resumo', value: (d.resumo || 'nada fora do normal').slice(0, 1000), inline: false },
+            ...(can ? [{ name: 'Canal · título', value: can.slice(0, 400), inline: false }] : []),
+            ...(tela ? [{ name: 'Tela', value: tela.slice(0, 400), inline: false }] : []),
+            { name: 'Resumo', value: (r.atual || 'nada fora do normal').slice(0, 1000), inline: false },
+            ...(r.antes ? [{ name: 'Antes do último envio (mais velho, só contexto)', value: `*${r.antes.slice(0, 900)}*`, inline: false }] : []),
             ...(passos ? [{ name: passos.nome, value: passos.linhas.join('\n').slice(0, 1000), inline: false }] : []),
             ...(!print && d.extra?.print?.url ? [{ name: 'Print', value: `[abrir o print](${d.extra.print.url}) _(o link vale 30 dias)_`, inline: false }] : []),
             { name: 'Ambiente', value: `${d.pagina || '?'} · ${d.navegador || '?'} · ${d.sistema || '?'} · ${textoElo(d.elo)} · CenaDrop ${d.cenadrop?.ok ? `v${d.cenadrop.versao || '?'}` : 'desligado'} · ${d.n_linhas || 0} linhas`, inline: false },
