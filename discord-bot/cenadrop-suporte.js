@@ -146,8 +146,10 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
 
   async function carregarBase() {
     try {
-      const { data, error } = await db().from('suporte_base')
-        .select('id, pergunta, tag, palavras, resposta, aprender, links, escalar, ferramenta').eq('ativo', true).in('produto', [cfg.produto, 'ambos']);
+      // Narrativa (Fase B, 29/11/26): filtro único ferramenta='narrativa' — os 'ambos' são do CenaDrop (reembolso/planos de lá).
+      const q = db().from('suporte_base')
+        .select('id, pergunta, tag, palavras, resposta, aprender, links, escalar, ferramenta').eq('ativo', true);
+      const { data, error } = await (cfg.produto === 'narrativa' ? q.eq('ferramenta', 'narrativa') : q.in('produto', [cfg.produto, 'ambos']));
       if (data?.length && cfg.produto === 'cenadrop') data.splice(0, data.length, ...data.filter((e) => !e.ferramenta || e.ferramenta !== 'multi'));
       if (error) throw error;
       if (data?.length) KB_NORM = prepararBase(data);
