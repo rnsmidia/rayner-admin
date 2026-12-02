@@ -14,7 +14,7 @@ const { createClient } = require('@supabase/supabase-js');
 const { Resend } = require('resend');
 const { renderEmail } = require('../emails/render');
 const { sendEmail }   = require('../emails/send');
-const { provisionarNarrativa, revogarNarrativa } = require('../lib/narrativa-conta');
+const { provisionarNarrativa, revogarNarrativa, criarContaSoPlugins, recalcularAcesso } = require('../lib/narrativa-conta');
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -84,12 +84,14 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   // Identifica a origem da chamada: ?origem=RN ou ?origem=MC
-  const origem = (req.query?.origem || '').toUpperCase().replace(/[^A-Z]/g, '');
+  // 01/12/26: aceita dígitos (ESPELHO360) — antes o [^A-Z] virava "ESPELHO" e a rota nunca casava.
+  const origem = (req.query?.origem || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
   // Validação do Hottok — aceita o token de qualquer uma das contas
   // O Combo pode estar na conta do Narrativa — aceita aquele hottok também, só pra ele.
   const validTokens = [HOTMART_HOTTOK_RN, HOTMART_HOTTOK_MC,
-    ...(origem === 'COMBO' ? [process.env.HOTMART_HOTTOK_NARRATIVA] : [])].filter(Boolean);
+    // Espelho360 fica na conta Hotmart do Narrativa (Rayner, 01/12/26) → o hottok dela.
+    ...(origem === 'COMBO' || origem === 'ESPELHO360' ? [process.env.HOTMART_HOTTOK_NARRATIVA] : [])].filter(Boolean);
   const hottok = req.headers['x-hotmart-hottok'] || req.query?.hottok || '';
   if (validTokens.length === 0 || !validTokens.includes(hottok)) {
     console.warn('[Hotmart] Hottok inválido:', hottok);
@@ -106,6 +108,8 @@ module.exports = async function handler(req, res) {
     // ── COMPRA APROVADA ──────────────────────────────────────
     // ── COMBO (Narrativa IA + CenaDrop) — fluxo próprio ─────
     if (origem === 'COMBO') return await handleCombo(res, event, data);
+    // ── ESPELHO360 (plugin pago do Narrativa 360) — fluxo próprio ─────
+    if (origem === 'ESPELHO360') return await handleEspelho360(res, event, data);
 
     if (APPROVED_EVENTS.includes(event)) {
       const r = await aprovarCenadrop(data, origem);
@@ -307,6 +311,172 @@ async function handleCombo(res, event, data) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// ESPELHO360 (?origem=ESPELHO360) — plugin pago do Narrativa 360 (01/12/26).
+// Pagamento único, 12 meses. 3 ofertas no mesmo produto, identificadas pelo código da oferta
+// (data.purchase.offer.code) nas env vars HOTMART_E360_OFERTA_BUMP / _AVULSO / _RENOVACAO.
+// Oferta desconhecida = avulso (e fica no log).
+// Aprovada/completa:
+//   renovação → estende a chave mais recente do e-mail: validade = max(validade, agora) + 12 meses (sem chave → cria)
+//   bump/avulso → idempotente pela transação; gera chave E360-XXXX-XXXX (12 meses) e:
+//     com conta → liga na conta (status ativa) + recalcularAcesso
+//     sem conta, avulso → cria conta "só plugins" (pacote_narrativa=false) e manda UM e-mail com login+senha+chave
+//     sem conta, bump → chave 'pendente' (o Narrativa da mesma compra cria a conta e liga a chave sozinho)
+// Cancelada/reembolsada/chargeback → revoga SÓ a chave dessa transação e recalcula (não mexe no Narrativa360).
+// Protesto (pedido de reembolso) e boleto expirado NÃO revogam.
+// Erro → 500 pra Hotmart reenviar (tudo idempotente).
+// ─────────────────────────────────────────────────────────────
+const E360_REVOKE_EVENTS = ['PURCHASE_CANCELED', 'PURCHASE_CANCELLED', 'PURCHASE_REFUNDED', 'PURCHASE_CHARGEBACK'];
+const E360_PLUGIN = 'espelho360';
+const E360_FROM = 'Narrativa IA <contato@cenadrop.com.br>';
+
+function e360Oferta(data) {
+  const cod = String(data?.purchase?.offer?.code || '').trim();
+  const mapa = {
+    [process.env.HOTMART_E360_OFERTA_BUMP || '__sem_bump__']: 'bump',
+    [process.env.HOTMART_E360_OFERTA_AVULSO || '__sem_avulso__']: 'avulso',
+    [process.env.HOTMART_E360_OFERTA_RENOVACAO || '__sem_renov__']: 'renovacao',
+  };
+  if (cod && mapa[cod]) return mapa[cod];
+  console.warn(`[Espelho360] Oferta desconhecida "${cod || '(sem código)'}" — tratada como avulso`);
+  return 'avulso';
+}
+
+function e360GerarChave() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sem 0/O/1/I
+  const seg = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  return `E360-${seg()}-${seg()}`;
+}
+
+async function e360ChaveUnica() {
+  for (let i = 0; i < 20; i++) {
+    const k = e360GerarChave();
+    const { data } = await supabase.from('narrativa_plugin_chaves').select('id').eq('chave', k).maybeSingle();
+    if (!data) return k;
+  }
+  throw new Error('não consegui gerar chave única');
+}
+
+const e360MaisDoze = (base) => { const d = new Date(base); d.setMonth(d.getMonth() + 12); return d; };
+const e360Data = (d) => new Date(d).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+
+// E-mails do Espelho360 (templates em emails/espelho360/*.html — fase 3, com 1 teste pro Rayner antes de ligar).
+// Template que ainda não existe → só registra no log; a liberação nunca depende do e-mail.
+async function e360Email(template, para, assunto, vars) {
+  let html;
+  try { html = renderEmail(template, vars); }
+  catch (e) { console.warn(`[Espelho360] template ${template} ainda não existe — e-mail NÃO enviado p/ ${para}`); return false; }
+  await sendEmail(resend, { from: E360_FROM, to: para, subject: assunto, html });
+  console.log(`[Espelho360] e-mail ${template} → ${para}`);
+  return true;
+}
+
+async function handleEspelho360(res, event, data) {
+  const buyer = data?.buyer || data?.purchase?.buyer || data?.customer || {};
+  const email = String(buyer.email || '').trim().toLowerCase();
+  const nome = buyer.name || buyer.full_name || '';
+  const primeiro = nome.split(' ')[0] || 'tudo bem';
+  const transacao = String(data?.purchase?.transaction || '').trim() || null;
+
+  if (!email) {
+    console.warn(`[Espelho360] Evento ${event} sem e-mail`);
+    return res.status(APPROVED_EVENTS.includes(event) ? 400 : 200).json({ ok: false, error: 'Email não encontrado no payload' });
+  }
+
+  try {
+    if (APPROVED_EVENTS.includes(event)) {
+      const oferta = e360Oferta(data);
+      const agora = new Date();
+
+      // Idempotente: a Hotmart reenvia o mesmo aviso (APPROVED + COMPLETE, retentativas).
+      if (transacao) {
+        const { data: ja } = await supabase.from('narrativa_plugin_chaves').select('chave').eq('transacao', transacao).limit(1);
+        if (ja && ja.length) {
+          console.log(`[Espelho360] Transação ${transacao} já processada (${ja[0].chave}) — nada a fazer`);
+          return res.status(200).json({ ok: true, message: 'Transação já processada', chave: ja[0].chave });
+        }
+      }
+
+      const { data: conta } = await supabase.from('narrativa_users').select('id, email, name').eq('email', email).maybeSingle();
+
+      // ── renovação: estende a chave mais recente (em dia ou não) que não foi revogada
+      if (oferta === 'renovacao') {
+        const { data: anteriores } = await supabase.from('narrativa_plugin_chaves').select('*')
+          .eq('email', email).eq('plugin', E360_PLUGIN).neq('status', 'revogada')
+          .order('validade', { ascending: false }).limit(1);
+        const ant = anteriores && anteriores[0];
+        if (ant) {
+          const base = new Date(Math.max(new Date(ant.validade).getTime(), agora.getTime()));
+          const validade = e360MaisDoze(base);
+          const upd = { validade: validade.toISOString(), transacao, motivo: `renovado ${e360Data(agora)} (antes: ${ant.transacao || '—'})` };
+          if (conta && !ant.user_id) Object.assign(upd, { user_id: conta.id, status: 'ativa', ativado_em: agora.toISOString() });
+          const { error } = await supabase.from('narrativa_plugin_chaves').update(upd).eq('id', ant.id);
+          if (error) throw new Error(error.message);
+          const uid = upd.user_id || ant.user_id;
+          if (uid) await recalcularAcesso(supabase, uid);
+          await e360Email('espelho360/renovado', email, `🪞 Espelho360 renovado até ${e360Data(validade)}`,
+            { PRIMEIRO_NOME: primeiro, VALIDADE: e360Data(validade), CHAVE: ant.chave, LINK_ACESSO: 'https://narrativaia.com.br' });
+          console.log(`[Espelho360] Renovação ${email}: ${ant.chave} até ${validade.toISOString()}`);
+          return res.status(200).json({ ok: true, renovado: ant.chave, validade: validade.toISOString() });
+        }
+        console.log(`[Espelho360] Renovação de ${email} sem chave anterior — criando chave nova`);
+      }
+
+      // ── bump / avulso (ou renovação sem chave anterior): chave nova de 12 meses
+      const chave = await e360ChaveUnica();
+      const validade = e360MaisDoze(agora);
+      const origemChave = oferta === 'renovacao' ? 'renovacao' : oferta;
+      let userId = conta ? conta.id : null, status = conta ? 'ativa' : 'pendente', senha = null, caminho;
+
+      if (!conta && oferta !== 'bump') {
+        const nova = await criarContaSoPlugins(supabase, { email, name: nome, phone: buyer.phone || buyer.checkout_phone || '', origin: E360_PLUGIN });
+        userId = nova.id; status = 'ativa'; senha = nova.password || null;
+        caminho = 'conta-nova';
+      } else {
+        caminho = conta ? 'conta-existente' : 'pendente-bump';
+      }
+
+      const { error } = await supabase.from('narrativa_plugin_chaves').insert({
+        chave, plugin: E360_PLUGIN, email, user_id: userId, origem: origemChave, transacao, status,
+        validade: validade.toISOString(), ativado_em: status === 'ativa' ? agora.toISOString() : null,
+      });
+      if (error) throw new Error(error.message);
+      if (userId) await recalcularAcesso(supabase, userId);
+
+      const vars = { PRIMEIRO_NOME: primeiro, EMAIL: email, CHAVE: chave, VALIDADE: e360Data(validade), LINK_ACESSO: 'https://narrativaia.com.br' };
+      if (caminho === 'conta-nova')
+        await e360Email('espelho360/boas-vindas', email, '🪞 Seu Espelho360 está pronto — acesso ao Narrativa 360', { ...vars, SENHA: senha || '(use a sua senha atual)' });
+      else if (caminho === 'conta-existente')
+        await e360Email('espelho360/ativado', email, '🪞 Espelho360 ativado na sua conta', vars);
+      else
+        await e360Email('espelho360/pendente', email, '🪞 Seu Espelho360 está garantido', vars);
+
+      console.log(`[Espelho360] ${origemChave} ${email}: ${chave} (${caminho}, ${status}) até ${validade.toISOString()}`);
+      return res.status(200).json({ ok: true, chave, status, caminho, origem: origemChave });
+    }
+
+    if (E360_REVOKE_EVENTS.includes(event)) {
+      if (!transacao) {
+        console.warn(`[Espelho360] ${event} sem transação (${email}) — não revoguei nada`);
+        return res.status(200).json({ ok: true, message: 'Sem transação: nada revogado' });
+      }
+      const { data: off, error } = await supabase.from('narrativa_plugin_chaves')
+        .update({ status: 'revogada', revogado_em: new Date().toISOString(), motivo: event })
+        .eq('transacao', transacao).neq('status', 'revogada').select('chave, user_id');
+      if (error) throw new Error(error.message);
+      for (const r of off || []) if (r.user_id) await recalcularAcesso(supabase, r.user_id);
+      console.log(`[Espelho360] ${event} ${email} (${transacao}): ${(off || []).length} chave(s) revogada(s)`);
+      return res.status(200).json({ ok: true, revogadas: (off || []).map(r => r.chave) });
+    }
+
+    console.log(`[Espelho360] Evento ignorado: ${event}`);
+    return res.status(200).json({ ok: true, message: `Evento ${event} ignorado` });
+  } catch (err) {
+    console.error(`[Espelho360] Falha (${event}, ${email}):`, err.message);
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
 // Validade da chave conforme o plano da assinatura.
 // É INFORMATIVA (painel/suporte): quem corta o acesso é o
 // SUBSCRIPTION_CANCELLATION da Hotmart, não esta data.
@@ -342,7 +512,7 @@ async function sendWelcomeEmail({ name, email, key, productName }) {
   await sendEmail(resend, {
     from: EMAIL_FROM,
     to: email,
-    subject: `🎬 Seu acesso ao ${productName} chegou!`,
+    subject: `🎬 Seu acesso ao ${String(productName).replace(/CenaDrop Flow/g, 'CenaDrop One')} chegou!`,   // 15/11/26: nome novo (v11); o produto gravado na licença segue igual
     // Template tonal (padrão Narrativa) em emails/cenadrop/boas-vindas.html —
     // 3 passos de instalação (com dica do manifest.json), link do manual e
     // suporte no WhatsApp. Fonte única; editar o .html, não HTML inline.
