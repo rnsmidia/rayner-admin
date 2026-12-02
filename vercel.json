@@ -1,53 +1,197 @@
 {
+  "crons": [
+    { "path": "/api/webhook-hotmart?rotina=e360-avisos", "schedule": "0 12 1 * *" }
+  ],
   "functions": {
-    "api/*.js": { "includeFiles": "emails/**" }
+    "api/*.js": {
+      "includeFiles": "emails/**"
+    }
   },
   "redirects": [
     {
-      "source": "/",
-      "has": [{ "type": "host", "value": "cenadrop.com.br" }],
-      "destination": "/vendas",
+      "source": "/academyelite/lista-prioritaria",
+      "destination": "/academyelite/lista",
+      "permanent": false
+    },
+    {
+      "source": "/academyelite/lista-prioritaria/",
+      "destination": "/academyelite/lista",
       "permanent": false
     },
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "www.cenadrop.com.br" }],
-      "destination": "/vendas",
+      "has": [
+        {
+          "type": "host",
+          "value": "cenadrop.com.br"
+        }
+      ],
+      "destination": "/planos",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.cenadrop.com.br"
+        }
+      ],
+      "destination": "/planos",
+      "permanent": false
+    },
+    {
+      "source": "/vendas",
+      "destination": "/planos?src=vendas",
+      "permanent": false
+    },
+    {
+      "source": "/vendas/",
+      "destination": "/planos?src=vendas",
+      "permanent": false
+    },
+    {
+      "source": "/vendas.html",
+      "destination": "/planos?src=vendas",
       "permanent": false
     }
   ],
   "rewrites": [
-    { "source": "/admin",                  "destination": "/admin/index.html" },
-    { "source": "/admin/",                 "destination": "/admin/index.html" },
-    { "source": "/vendas",                 "destination": "/vendas.html" },
-    { "source": "/vendas/",                "destination": "/vendas.html" },
-    { "source": "/download",               "destination": "/cenadrop/download/index.html" },
-    { "source": "/download/",              "destination": "/cenadrop/download/index.html" },
-    { "source": "/downloadsrt",            "destination": "/cenadrop/downloadsrt/index.html" },
-    { "source": "/downloadsrt/",           "destination": "/cenadrop/downloadsrt/index.html" },
-    { "source": "/manual",                 "destination": "/cenadrop/manual/index.html" },
-    { "source": "/manual/",                "destination": "/cenadrop/manual/index.html" },
-    { "source": "/academyelite",                        "destination": "/academyelite/lista-encerrada.html" },
-    { "source": "/academyelite/",                       "destination": "/academyelite/lista-encerrada.html" },
-    { "source": "/academyelite/lista-prioritaria",      "destination": "/academyelite/lista-prioritaria.html" },
-    { "source": "/academyelite/lista-prioritaria/",     "destination": "/academyelite/lista-prioritaria.html" },
-    { "source": "/meta-prompts",  "destination": "/meta-prompts/index.html" },
-    { "source": "/meta-prompts/", "destination": "/meta-prompts/index.html" },
-    { "source": "/elitedarkacademy",  "destination": "/academyelite/vendas.html" },
-    { "source": "/elitedarkacademy/", "destination": "/academyelite/vendas.html" },
-    { "source": "/elite-status",  "destination": "/elite-status.html" },
-    { "source": "/elite-status/", "destination": "/elite-status.html" },
-    { "source": "/api/academyelite-lista-espera",  "destination": "/api/academyelite-waitlist.js" },
-    { "source": "/api/narrativa-access",       "destination": "/api/narrativa-access.js" },
-    { "source": "/api/eda-purchase",           "destination": "/api/eda-purchase.js" },
-    { "source": "/api/discord-invite",         "destination": "/api/discord-invite.js" },
-    { "source": "/academyelite/termos",         "destination": "/academyelite/termos.html" },
-    { "source": "/academyelite/termos/",        "destination": "/academyelite/termos.html" },
-    { "source": "/narrativa-ia/checkout-banner",  "destination": "/narrativa-ia/checkout-banner.html" },
-    { "source": "/narrativa-ia/checkout-banner/", "destination": "/narrativa-ia/checkout-banner.html" },
-    { "source": "/narrativa-ia/banner-club",  "destination": "/narrativa-ia/banner-club.html" },
-    { "source": "/narrativa-ia/banner-club/", "destination": "/narrativa-ia/banner-club.html" },
-    { "source": "/api/yt-auth",        "destination": "/api/yt-auth.js" },
-    { "source": "/api/yt-comment-bot", "destination": "/api/yt-comment-bot.js" }
+    {
+      "source": "/admin",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/admin/",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/planos",
+      "destination": "/cenadrop/planos/index.html"
+    },
+    {
+      "source": "/planos/",
+      "destination": "/cenadrop/planos/index.html"
+    },
+    {
+      "source": "/download",
+      "destination": "/cenadrop/download/index.html"
+    },
+    {
+      "source": "/download/",
+      "destination": "/cenadrop/download/index.html"
+    },
+    {
+      "source": "/manual",
+      "destination": "/cenadrop/manual/index.html"
+    },
+    {
+      "source": "/manual/",
+      "destination": "/cenadrop/manual/index.html"
+    },
+    {
+      "source": "/apps",
+      "destination": "/apps/index.html"
+    },
+    {
+      "source": "/apps/",
+      "destination": "/apps/index.html"
+    },
+    {
+      "source": "/vagaslimitadas",
+      "destination": "/academyelite/funil.html"
+    },
+    {
+      "source": "/vagaslimitadas/",
+      "destination": "/academyelite/funil.html"
+    },
+    {
+      "source": "/academyelite",
+      "destination": "/academyelite/funil.html"
+    },
+    {
+      "source": "/academyelite/",
+      "destination": "/academyelite/funil.html"
+    },
+    {
+      "source": "/academyelite/lista",
+      "destination": "/academyelite/funil.html"
+    },
+    {
+      "source": "/academyelite/lista/",
+      "destination": "/academyelite/funil.html"
+    },
+    {
+      "source": "/meta-prompts",
+      "destination": "/meta-prompts/index.html"
+    },
+    {
+      "source": "/meta-prompts/",
+      "destination": "/meta-prompts/index.html"
+    },
+    {
+      "source": "/elitedarkacademy",
+      "destination": "/academyelite/vendas.html"
+    },
+    {
+      "source": "/elitedarkacademy/",
+      "destination": "/academyelite/vendas.html"
+    },
+    {
+      "source": "/elite-status",
+      "destination": "/elite-status.html"
+    },
+    {
+      "source": "/elite-status/",
+      "destination": "/elite-status.html"
+    },
+    {
+      "source": "/api/academyelite-lista-espera",
+      "destination": "/api/academyelite-waitlist.js"
+    },
+    {
+      "source": "/api/narrativa-access",
+      "destination": "/api/narrativa-access.js"
+    },
+    {
+      "source": "/api/eda-purchase",
+      "destination": "/api/eda-purchase.js"
+    },
+    {
+      "source": "/api/discord-invite",
+      "destination": "/api/discord-invite.js"
+    },
+    {
+      "source": "/academyelite/termos",
+      "destination": "/academyelite/termos.html"
+    },
+    {
+      "source": "/academyelite/termos/",
+      "destination": "/academyelite/termos.html"
+    },
+    {
+      "source": "/narrativa-ia/checkout-banner",
+      "destination": "/narrativa-ia/checkout-banner.html"
+    },
+    {
+      "source": "/narrativa-ia/checkout-banner/",
+      "destination": "/narrativa-ia/checkout-banner.html"
+    },
+    {
+      "source": "/narrativa-ia/banner-club",
+      "destination": "/narrativa-ia/banner-club.html"
+    },
+    {
+      "source": "/narrativa-ia/banner-club/",
+      "destination": "/narrativa-ia/banner-club.html"
+    },
+    {
+      "source": "/api/yt-auth",
+      "destination": "/api/yt-auth.js"
+    },
+    {
+      "source": "/api/yt-comment-bot",
+      "destination": "/api/yt-comment-bot.js"
+    }
   ]
 }

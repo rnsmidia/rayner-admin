@@ -81,6 +81,14 @@ async function generateUniqueKey() {
 // Handler principal
 // ─────────────────────────────────────────────────────────────
 module.exports = async function handler(req, res) {
+  // Rodada MENSAL do aviso de vencimento do Espelho360 (cron da Vercel, dia 1º). A Vercel manda
+  // "Authorization: Bearer <CRON_SECRET>" sozinha; sem o segredo certo, não roda.
+  if (req.method === 'GET' && req.query?.rotina === 'e360-avisos') {
+    const auth = req.headers['authorization'] || '';
+    if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ error: 'Não autorizado' });
+    try { return res.status(200).json({ ok: true, ...(await agendarAvisosE360()) }); }
+    catch (e) { console.error('[Espelho360] rodada de avisos falhou:', e.message); return res.status(500).json({ ok: false, error: e.message }); }
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   // Identifica a origem da chamada: ?origem=RN ou ?origem=MC
@@ -370,6 +378,52 @@ async function e360Email(template, para, assunto, vars) {
   return true;
 }
 
+// ── Aviso de vencimento: rodada MENSAL (ideia do Rayner, 02/12/26) ─────────────────────────────
+// Não roda todo dia: a cada rodada pega as chaves em dia cujo aviso (vencimento − 15 dias) cai antes da
+// PRÓXIMA rodada e agenda o e-mail de cada uma no Resend pra data exata (o Resend agenda até 30 dias).
+// Quem já está a menos de 15 dias recebe em minutos. Quem está longe entra numa rodada seguinte.
+// Renovou ou foi revogado antes do aviso → o agendamento é cancelado (e360CancelarAviso).
+const E360_AVISO_DIAS = 15;
+const E360_JANELA_DIAS = 29.5;   // teto do Resend é 30 dias; o que passar disso cai na rodada seguinte (no máximo ~1 dia de atraso)
+
+async function agendarAvisosE360() {
+  const agora = Date.now();
+  const { data: rows, error } = await supabase.from('narrativa_plugin_chaves')
+    .select('id, chave, email, validade, status, aviso_resend_id, aviso_agendado_para')
+    .eq('plugin', E360_PLUGIN).in('status', ['ativa', 'pendente']).is('aviso_resend_id', null)
+    .gt('validade', new Date(agora).toISOString());
+  if (error) throw new Error(error.message);
+  const agendados = [], depois = [];
+  for (const r of rows || []) {
+    const avisoEm = new Date(r.validade).getTime() - E360_AVISO_DIAS * 864e5;
+    if (avisoEm > agora + E360_JANELA_DIAS * 864e5) { depois.push(r.chave); continue; }
+    const quando = new Date(Math.max(avisoEm, agora + 5 * 60e3));   // já dentro dos 15 dias → em 5 minutos
+    const { data: u } = await supabase.from('narrativa_users').select('name').eq('email', r.email).maybeSingle();
+    const html = renderEmail('espelho360/aviso-vencimento', {
+      PRIMEIRO_NOME: String(u?.name || '').split(' ')[0] || 'tudo bem',
+      VALIDADE: e360Data(r.validade),
+      LINK_RENOVACAO: process.env.HOTMART_E360_LINK_RENOVACAO || 'https://narrativaia.com.br',
+    });
+    // scheduled_at (snake): o SDK 3.5 repassa o objeto cru pra API — "scheduledAt" seria ignorado e o e-mail sairia NA HORA.
+    const resp = await resend.emails.send({ from: E360_FROM, to: r.email, subject: `⏳ Seu Espelho360 vence em ${e360Data(r.validade)}`, html, scheduled_at: quando.toISOString() });
+    if (resp?.error) { console.error(`[Espelho360] aviso ${r.chave} não agendado:`, resp.error.message); continue; }
+    await supabase.from('narrativa_plugin_chaves').update({ aviso_resend_id: resp.data.id, aviso_agendado_para: quando.toISOString() }).eq('id', r.id);
+    agendados.push({ chave: r.chave, quando: quando.toISOString() });
+  }
+  console.log(`[Espelho360] rodada de avisos: ${agendados.length} agendado(s), ${depois.length} pra próxima rodada`);
+  return { agendados, proxima_rodada: depois.length };
+}
+
+// Cancela o aviso ainda não enviado (renovação ou revogação antes da data) e limpa as colunas.
+async function e360CancelarAviso(row) {
+  if (!row?.aviso_resend_id) return;
+  if (row.aviso_agendado_para && new Date(row.aviso_agendado_para).getTime() > Date.now()) {
+    const r = await fetch(`https://api.resend.com/emails/${row.aviso_resend_id}/cancel`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` } });
+    console.log(`[Espelho360] aviso ${row.aviso_resend_id} cancelado (${r.status})`);
+  }
+  await supabase.from('narrativa_plugin_chaves').update({ aviso_resend_id: null, aviso_agendado_para: null }).eq('id', row.id);
+}
+
 async function handleEspelho360(res, event, data) {
   const buyer = data?.buyer || data?.purchase?.buyer || data?.customer || {};
   const email = String(buyer.email || '').trim().toLowerCase();
@@ -411,6 +465,7 @@ async function handleEspelho360(res, event, data) {
           if (conta && !ant.user_id) Object.assign(upd, { user_id: conta.id, status: 'ativa', ativado_em: agora.toISOString() });
           const { error } = await supabase.from('narrativa_plugin_chaves').update(upd).eq('id', ant.id);
           if (error) throw new Error(error.message);
+          await e360CancelarAviso(ant);   // aviso de vencimento antigo não vale mais
           const uid = upd.user_id || ant.user_id;
           if (uid) await recalcularAcesso(supabase, uid);
           await e360Email('espelho360/renovado', email, `🪞 Espelho360 renovado até ${e360Data(validade)}`,
@@ -461,9 +516,9 @@ async function handleEspelho360(res, event, data) {
       }
       const { data: off, error } = await supabase.from('narrativa_plugin_chaves')
         .update({ status: 'revogada', revogado_em: new Date().toISOString(), motivo: event })
-        .eq('transacao', transacao).neq('status', 'revogada').select('chave, user_id');
+        .eq('transacao', transacao).neq('status', 'revogada').select('id, chave, user_id, aviso_resend_id, aviso_agendado_para');
       if (error) throw new Error(error.message);
-      for (const r of off || []) if (r.user_id) await recalcularAcesso(supabase, r.user_id);
+      for (const r of off || []) { await e360CancelarAviso(r); if (r.user_id) await recalcularAcesso(supabase, r.user_id); }
       console.log(`[Espelho360] ${event} ${email} (${transacao}): ${(off || []).length} chave(s) revogada(s)`);
       return res.status(200).json({ ok: true, revogadas: (off || []).map(r => r.chave) });
     }
