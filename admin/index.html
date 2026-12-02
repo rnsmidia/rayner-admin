@@ -597,6 +597,19 @@ body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-ser
 .cz-check { display:flex; align-items:center; gap:7px; font-size:13px; color: var(--text2); cursor:pointer; }
 .cz-lido { font-size:12px; color: var(--muted); }
 .cz-sub { font-size:11.5px; color: var(--muted); margin-top:3px; line-height:1.35; }
+.cz-f-titulo { font-size:13px; font-weight:800; color:var(--text); margin:22px 0 10px; letter-spacing:-.01em; }
+.cz-f-sub { font-size:12px; font-weight:500; color:var(--muted); }
+.cz-funil { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+.cz-f-etapa { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; position:relative; }
+.cz-f-etapa .n { font-size:24px; font-weight:800; color:var(--text); line-height:1.1; }
+.cz-f-etapa .r { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin-bottom:6px; }
+.cz-f-etapa .d { font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.45; }
+.cz-f-etapa .c { display:inline-block; margin-top:6px; font-size:11px; font-weight:700; color:var(--accent); background:var(--accent-s); border-radius:20px; padding:2px 8px; }
+.cz-f-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:6px; }
+@media (max-width:900px) { .cz-f-grid { grid-template-columns:1fr; } }
+.cz-f-destaque { margin-top:12px; padding:12px 14px; border-radius:10px; background:var(--accent-s); color:var(--text2); font-size:13px; line-height:1.5; }
+.pl-cortesia { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 14px; margin-bottom:14px; background:var(--subtle); border:1px solid var(--border); border-radius:12px; }
+.pl-cortesia input[type=email] { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:7px 10px; color:var(--text); font-size:13px; min-width:220px; }
 .cz-nota { margin-top:18px; padding:14px 16px; background: var(--subtle); border-radius:10px; font-size:13px; color: var(--muted); line-height:1.6; }
 .cz-nota b { color: var(--text); }
 .cz-select { padding:7px 10px; border-radius:8px; border:1px solid var(--border); background: var(--surface); color: var(--text); font-size:13px; }
@@ -862,6 +875,24 @@ td:last-child,  th:last-child  { padding-right: 16px; }
   text-decoration: none; transition: all .18s;
 }
 .mon-link:hover { border-color: var(--accent); color: var(--accent); }
+.mon-chip.erro    { background: var(--red-s); color: var(--red); border: 1px solid rgba(225,29,72,.25); }
+.mon-wide { grid-column: span 2; }
+@media (max-width: 760px) { .mon-wide { grid-column: auto; } }
+.mon-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 520px) { .mon-2col { grid-template-columns: 1fr; } }
+.mon-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; margin-top: 7px; }
+.mon-row-nome { color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mon-row-val { font-weight: 700; color: var(--text); white-space: nowrap; }
+.mon-bar.thin { height: 3px; margin-top: 3px; }
+.mon-up-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.mon-up { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--subtle); text-decoration: none; font-size: 12.5px; transition: border-color .15s; }
+.mon-up:hover { border-color: var(--accent); }
+.mon-up-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--green); box-shadow: 0 0 0 3px var(--green-s); }
+.mon-up.lento .mon-up-dot { background: var(--yellow); box-shadow: 0 0 0 3px var(--yellow-s); }
+.mon-up.fora { border-color: rgba(225,29,72,.35); }
+.mon-up.fora .mon-up-dot { background: var(--red); box-shadow: 0 0 0 3px var(--red-s); }
+.mon-up-nome { color: var(--text); font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mon-up-info { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
 
 /* ════════════════════════════════════
    OVERVIEW
@@ -1224,6 +1255,59 @@ th.cb-col { width: 36px; }
 .inp:focus { border-color:rgba(115,103,240,.5); }
 .inp::placeholder { color:rgba(255,255,255,.22); }
 select.inp { cursor:pointer; }
+
+
+.dg-periodo{font-size:12px;color:#a9a6c4;margin:0 0 8px}.dg-periodo b{color:#fff}.dg-aviso{color:#fde68a}
+.dg-ln .dg-div{margin:6px 0;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.05);color:#a9a6c4;font-weight:600;text-align:center}
+.dg-ln .dg-div.lote{background:rgba(124,111,255,.14);color:#c4b5fd}
+.dg-ln .dg-div.fim{background:rgba(74,222,128,.1);color:#bbf7d0}
+/* 09/10/26 — TRI-001: linha do tempo por lote/cena + trechos preservados */
+.dg-sec{margin:0 0 14px}.dg-sec>summary{cursor:pointer;color:#fff;font-weight:700;font-size:13px;margin-bottom:8px}
+.dg-lote{border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:rgba(255,255,255,.015)}
+.dg-lote h4{margin:0 0 4px;font-size:13px;color:#fff}.dg-lote .dg-cfg{font-size:11.5px;color:#a9a6c4;line-height:1.6}
+.dg-tot{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.dg-tot span{font-size:11.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.06);color:#d6d3ee}
+.dg-tot .ok{background:rgba(74,222,128,.12);color:#bbf7d0}.dg-tot .bad{background:rgba(248,113,113,.14);color:#fecaca}.dg-tot .wait{background:rgba(253,224,71,.12);color:#fde68a}
+.dg-evt{font:500 11.5px/1.7 'JetBrains Mono',monospace;color:#c9c6e3;margin:6px 0}.dg-evt .r{color:#fde68a}.dg-evt .a{color:#93c5fd}
+.dg-cenas{max-height:380px;overflow:auto;border:1px solid rgba(255,255,255,.06);border-radius:8px}
+.dg-cenas table{width:100%;border-collapse:collapse;font:500 11.5px/1.5 'JetBrains Mono',monospace}
+.dg-cenas th{position:sticky;top:0;background:#1b1930;color:#a9a6c4;text-align:left;padding:4px 8px;font-weight:600}
+.dg-cenas td{padding:3px 8px;border-top:1px solid rgba(255,255,255,.04);color:#d6d3ee;white-space:nowrap}
+.dg-cenas tr.bad td{background:rgba(248,113,113,.07)}.dg-cenas tr.wait td{background:rgba(253,224,71,.06)}.dg-cenas tr.stall td{box-shadow:inset 3px 0 0 #fde68a}
+.dg-cenas td.m{white-space:normal;color:#fecaca}.dg-dim2{color:#77749a}
+.dg-anc{border:1px solid rgba(255,255,255,.06);border-radius:8px;margin-bottom:8px}.dg-anc>summary{cursor:pointer;padding:6px 10px;font-size:12px;color:#e9e7fb}
+.dg-anc .dg-ln{max-height:300px}
+.dg-lote.soprob .dg-cenas tr:not(.hd):not(.bad):not(.wait):not(.stall){display:none}
+.dg-sop{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:none;color:#c4b5fd;cursor:pointer;margin-left:6px}
+/* ══ 05/10/26 — Diagnósticos do CenaDrop ══ */
+.dg-box{border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.02);overflow:hidden;margin-bottom:16px}
+.dg-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px}
+.dg-top b{font-size:14px;margin-right:6px}
+.dg-sep{width:1px;height:18px;background:rgba(255,255,255,.12);margin:0 4px}
+.dg-chip{font:600 11px 'JetBrains Mono',monospace;padding:4px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.1);color:#9a97b8;cursor:pointer;user-select:none}
+.dg-chip.on{color:#fff;border-color:rgba(124,111,255,.55);background:rgba(124,111,255,.16)}
+#dg-busca{margin-left:auto;min-width:230px;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.3);color:#fff;font-size:12.5px}
+.dg-btn{padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font-size:12.5px;cursor:pointer}
+.dg-tab{width:100%;border-collapse:collapse;font-size:12.5px}
+.dg-tab th{text-align:left;font:600 10.5px 'JetBrains Mono',monospace;color:#8a87a8;letter-spacing:.05em;text-transform:uppercase;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.dg-tab td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle}
+.dg-tab tr{cursor:pointer}.dg-tab tr:hover td{background:rgba(124,111,255,.05)}.dg-tab tr.sel td{background:rgba(124,111,255,.1)}
+.dg-tag{display:inline-block;font:600 10.5px 'JetBrains Mono',monospace;padding:2px 7px;border-radius:6px;margin:1px 3px 1px 0;background:rgba(248,113,113,.14);color:#fca5a5}
+.dg-tag.am{background:rgba(251,191,36,.14);color:#fde68a}.dg-tag.bl{background:rgba(96,165,250,.14);color:#bfdbfe}
+.dg-dim{font-size:11px;color:#8a87a8}
+.dg-vazio{padding:28px;text-align:center;color:#8a87a8;font-size:13px}
+.dg-det{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:420px}
+.dg-side{border-right:1px solid rgba(255,255,255,.08);padding:14px 16px;font-size:12.5px;line-height:1.75;color:#a9a6c4}
+.dg-side b{color:#fff}
+.dg-q{margin-top:10px;padding:9px 10px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);color:#dcd9ef;line-height:1.5}
+.dg-res{margin-top:12px;padding:10px;border-radius:10px;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.06);color:#fde68a;font-size:12px;line-height:1.55}
+.dg-main{padding:12px 14px;min-width:0}
+.dg-flt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.dg-ln{font:500 11.5px/1.65 'JetBrains Mono',monospace;white-space:pre-wrap;word-break:break-word;max-height:560px;overflow:auto}
+.dg-ln div{padding:1px 6px;border-radius:4px}
+.dg-ln .ts{color:#5c5a78}
+.dg-o-cd{color:#c4b5fd}.dg-o-fl{color:#93c5fd}.dg-o-pg{color:#fca5a5}.dg-o-bg{color:#fde68a}.dg-o-tl{color:#e5e7eb}
+.dg-ln .err{background:rgba(248,113,113,.09)}
+.dg-leg{display:flex;gap:14px;font-size:11px;color:#8a87a8;margin-top:10px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1414,11 +1498,11 @@ select.inp { cursor:pointer; }
           <div class="prod-icon">📡</div>
           <div>
             <div class="prod-name">Monitor</div>
-            <div class="prod-tag">Planos gratuitos</div>
+            <div class="prod-tag">Consumo e saúde</div>
           </div>
         </button>
         <div id="subnav-monitor" class="subnav" style="display:none">
-          <button class="sn-btn" data-sec="usage" onclick="switchSection('monitor','usage')">📊 Uso dos Serviços</button>
+          <button class="sn-btn" data-sec="usage" onclick="switchSection('monitor','usage')">📊 Consumo e saúde</button>
           <button class="sn-btn" data-sec="yt-api" onclick="switchSection('monitor','yt-api');loadYtMonitor()">📺 YouTube API</button>
         </div>
 
@@ -1563,6 +1647,8 @@ select.inp { cursor:pointer; }
           <button class="tab-btn active" data-sec="dashboard" onclick="switchSection('cenadrop','dashboard')">📊 Dashboard</button>
           <button class="tab-btn" data-sec="licenses" onclick="switchSection('cenadrop','licenses')">👥 Alunos &amp; Licenças <span class="tab-count" id="cnt-lic">0</span></button>
           <button class="tab-btn" data-sec="blast" onclick="switchSection('cenadrop','blast');loadBlastTemplates();setBlastFilter('all')">📣 Blast Email</button>
+          <button class="tab-btn" data-sec="diag" onclick="switchSection('cenadrop','diag');loadDiag()">🩺 Diagnósticos <span class="dg-dim">extensão</span></button>
+          <button class="tab-btn" data-sec="mdiag" onclick="switchSection('cenadrop','mdiag');loadMDiag()">🖥️ Diagnósticos <span class="dg-dim">Multi</span></button>
         </div>
 
         <!-- Dashboard -->
@@ -1693,6 +1779,35 @@ select.inp { cursor:pointer; }
         <!-- Alunos Hotmart → mesclado em "Alunos & Licenças" (coluna WhatsApp + filtro Origem) -->
 
         <!-- Blast Email -->
+        <!-- 11/11/26 — Diagnósticos do CenaDrop MULTI (programa instalado) — separados da extensão: tabela própria, código M-XXXX -->
+        <div class="sec-panel" id="cenadrop-mdiag">
+          <div class="dg-box">
+            <div class="dg-top">
+              <b>🖥️ Diagnósticos do CenaDrop Multi</b> <span class="dg-dim">programa instalado (Mac/Windows) · separado da extensão</span>
+              <input id="md-busca" placeholder="🔎 código, chave ou e-mail" onkeydown="if(event.key==='Enter')loadMDiag()">
+              <button class="dg-btn" onclick="loadMDiag()">Atualizar</button>
+            </div>
+            <div id="md-lista"><div class="dg-vazio">Carregando…</div></div>
+          </div>
+          <div class="dg-box" id="md-detalhe" style="display:none"></div>
+        </div>
+
+        <!-- 05/10/26 — Diagnósticos enviados pela extensão (botão do aluno + automáticos) -->
+        <div class="sec-panel" id="cenadrop-diag">
+          <div class="dg-box">
+            <div class="dg-top">
+              <b>🩺 Diagnósticos</b>
+              <span class="dg-chip on" data-dgtipo="">Todos</span><span class="dg-chip" data-dgtipo="botao">Pelo botão</span><span class="dg-chip" data-dgtipo="auto">Automáticos</span>
+              <span class="dg-sep"></span>
+              <span class="dg-chip on" data-dgplat="">Flow + Vids</span><span class="dg-chip" data-dgplat="flow">Só Flow</span><span class="dg-chip" data-dgplat="vids">Só Vids</span>
+              <input id="dg-busca" placeholder="🔎 código, chave ou e-mail" onkeydown="if(event.key==='Enter')loadDiag()">
+              <button class="dg-btn" onclick="loadDiag()">Atualizar</button>
+            </div>
+            <div id="dg-lista"><div class="dg-vazio">Carregando…</div></div>
+          </div>
+          <div class="dg-box" id="dg-detalhe" style="display:none"></div>
+        </div>
+
         <div class="sec-panel" id="cenadrop-blast">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px">
             <div class="stat-card">
@@ -1762,6 +1877,7 @@ select.inp { cursor:pointer; }
         <div class="page-tabs" id="tabs-narrativa">
           <button class="tab-btn active" data-sec="dashboard" onclick="switchSection('narrativa','dashboard')">📊 Dashboard</button>
           <button class="tab-btn" data-sec="users" onclick="switchSection('narrativa','users')">👥 Alunos <span class="tab-count" id="cnt-nusers">0</span></button>
+          <button class="tab-btn" data-sec="plugins" onclick="switchSection('narrativa','plugins');loadPlugins()">🧩 Plugins <span class="tab-count" id="cnt-plugins">0</span></button>
           <button class="tab-btn" data-sec="nblast" onclick="switchSection('narrativa','nblast');loadNarrativaBlastTemplates();setNarrativaFilter('active')">📣 Blast Email</button>
         </div>
 
@@ -1864,6 +1980,32 @@ select.inp { cursor:pointer; }
               </tbody>
             </table>
           </div>
+        </div>
+
+        <!-- Plugins (Espelho360 e próximos) — 02/12/26 -->
+        <div class="sec-panel" id="narrativa-plugins">
+          <div class="stats-grid" style="margin-bottom:16px" id="pl-stats"></div>
+          <div class="pl-cortesia">
+            <span style="font-weight:700;font-size:13px">🎁 Emitir cortesia</span>
+            <input type="email" id="pl-c-email" placeholder="e-mail do aluno" />
+            <select id="pl-c-meses" class="btn-sm"><option value="1">1 mês</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12" selected>12 meses</option></select>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text2)"><input type="checkbox" id="pl-c-mail" checked> mandar e-mail</label>
+            <button class="btn-sm accent" onclick="plCortesia()">Emitir chave</button>
+            <span style="font-size:11.5px;color:var(--muted)">Com conta: liga na hora. Sem conta: fica pendente e liga quando a conta existir.</span>
+          </div>
+          <div class="toolbar">
+            <div class="search-wrap"><input type="text" id="pl-busca" placeholder="Buscar por e-mail ou chave..." oninput="renderPlugins()" /></div>
+            <select id="pl-filtro" class="btn-sm" onchange="renderPlugins()">
+              <option value="">Todas</option><option value="ativa">Ativas</option><option value="pendente">Pendentes</option><option value="vencendo">Vencendo em 30 dias</option><option value="vencida">Vencidas</option><option value="revogada">Revogadas</option>
+            </select>
+            <button class="btn-sm" onclick="loadPlugins()">↻</button>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Chave</th><th>E-mail</th><th>Origem</th><th>Status</th><th>Validade</th><th>Conta</th><th>Ações</th></tr></thead>
+            <tbody id="pl-tbody"><tr><td colspan="7"><div class="loading">Carregando...</div></td></tr></tbody>
+          </table></div>
+          <div class="cz-nota">Chaves do <b>Espelho360</b> (tabela <code>narrativa_plugin_chaves</code>). Vendas chegam sozinhas pelo webhook da Hotmart (<code>?origem=ESPELHO360</code>).
+            O aviso de vencimento sai 15 dias antes (rodada mensal, dia 1º). A senha da conta não é reenviada — quem esqueceu usa "Esqueci minha senha".</div>
         </div>
 
         <!-- Blast Email Narrativa -->
@@ -2066,6 +2208,7 @@ select.inp { cursor:pointer; }
           <button class="tab-btn" data-sec="presentes" onclick="switchSection('caderno','presentes')">🎁 Presentes <span class="tab-count" id="cnt-cz-presentes">0</span></button>
           <button class="tab-btn" data-sec="eventos" onclick="switchSection('caderno','eventos')">🧾 Hotmart <span class="tab-count" id="cnt-cz-eventos">0</span></button>
           <button class="tab-btn" data-sec="videos" onclick="switchSection('caderno','videos')">🎬 Vídeos <span class="tab-count" id="cnt-cz-videos">0</span></button>
+          <button class="tab-btn" data-sec="funil" onclick="switchSection('caderno','funil')">🧭 Funil &amp; Orixás</button>
         </div>
 
         <!-- barra comum: período + testes -->
@@ -2181,6 +2324,14 @@ select.inp { cursor:pointer; }
           </div>
         </div>
         <div class="sec-panel" id="caderno-videos">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px" id="cz-mig">
+            <span style="font-size:12px;color:var(--muted);font-weight:600">Migração dos links (22/10/2026):</span>
+            <button class="btn-sm" data-mig="antes" onclick="czMigracao('antes')">⏮ Antes — linha de base</button>
+            <button class="btn-sm" data-mig="depois" onclick="czMigracao('depois')">⏭ Depois — links por orixá</button>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);margin-left:6px;cursor:pointer">
+              <input type="checkbox" id="cz-sem-rajada" checked onchange="czRajadaToggle(this)"> Esconder rajadas de teste
+            </label>
+          </div>
           <div class="stats-grid" style="margin-bottom:16px">
             <div class="stat-card"><div class="stat-icon-wrap" style="background:rgba(20,184,166,.12)">👀</div><div><div class="stat-label">Visitas vindas de vídeo</div><div class="stat-val" style="color:#14B8A6" id="cz-v-visitas">—</div><div class="stat-sub" id="cz-v-visitas-sub"></div></div></div>
             <div class="stat-card"><div class="stat-icon-wrap" style="background:rgba(124,58,237,.12)">🙏</div><div><div class="stat-label">Cadastros grátis de vídeo</div><div class="stat-val" style="color:var(--accent)" id="cz-v-leads">—</div><div class="stat-sub" id="cz-v-leads-sub"></div></div></div>
@@ -2189,7 +2340,7 @@ select.inp { cursor:pointer; }
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Vídeo</th><th style="text-align:right">Visitas</th><th style="text-align:right">Cadastros grátis</th><th style="text-align:right">Vendas</th><th style="text-align:right">Receita</th><th style="text-align:right">Visita → venda</th></tr></thead>
+              <thead><tr><th>Vídeo</th><th>Caderno</th><th style="text-align:right">Visitas</th><th style="text-align:right">Cadastros grátis</th><th style="text-align:right">Compras</th><th style="text-align:right">Reemb.</th><th style="text-align:right">Faturamento</th><th style="text-align:right">Cadastro → compra</th><th style="text-align:right">Visita → compra</th></tr></thead>
               <tbody id="cz-videos-tbody"></tbody>
             </table>
           </div>
@@ -2198,8 +2349,31 @@ select.inp { cursor:pointer; }
             (o código depois de <code>watch?v=</code> ou de <code>youtu.be/</code>) — aí o painel mostra o título sozinho.<br>
             Ex.: <code>https://oriforcadosorixas.com.br/cadernoze/gratis?v=dQw4w9WgXcQ</code> · <code>https://oriforcadosorixas.com.br/cadernoze/conheca?v=dQw4w9WgXcQ</code><br>
             O vídeo fica guardado 30 dias no celular da pessoa: se ela pega a oração grátis hoje e compra semana que vem, a venda conta pro vídeo.
-            Vendas = Caderno (R$ 19,90) pagos de verdade; receita soma os extras do mesmo comprador. Usa o período escolhido acima.
+            Compras = caderno de qualquer Orixá (R$ 19,90), Mapa do Orixá (R$ 29,90) e Coleção (R$ 47) pagos de verdade; o faturamento (preço de tabela) soma os extras do mesmo comprador no mesmo dia (pacote, presente, Mapa de presente).<br>
+            <b>Antes/Depois:</b> em 22/10/2026 os links mudaram (cada vídeo → caderno do seu orixá, raiz <code>/?v=</code> e <code>/colecao?v=</code>) — não compare um período com o outro.
+            Sem Antes/Depois marcado, vale o período escolhido acima. <b>Rajadas de teste</b> = 3+ vídeos diferentes no mesmo minuto (conferência de links em lote, não é gente).<br>
+            ⚠️ A visita registra o TIPO de página, não o caderno: "vendas" junta a página de vendas de cada caderno e a <code>/colecao</code>; "vitrine" é a raiz <code>/</code>.
           </div>
+        </div>
+        <div class="sec-panel" id="caderno-funil">
+          <div class="cz-f-titulo">a) Funil do período <span id="cz-f-sub" class="cz-f-sub"></span></div>
+          <div class="cz-funil" id="cz-funil"></div>
+          <div class="cz-f-grid">
+            <div class="table-wrap">
+              <div class="cz-f-titulo" style="margin:0 0 10px">c) Por Orixá</div>
+              <table><thead><tr><th>Orixá</th><th style="text-align:right">Cadastros grátis</th><th style="text-align:right">Cadernos vendidos</th><th style="text-align:right">Mapas vendidos</th><th style="text-align:right">Deu no teste</th></tr></thead>
+              <tbody id="cz-f-orixa"></tbody></table>
+            </div>
+            <div class="table-wrap">
+              <div class="cz-f-titulo" style="margin:0 0 10px">d) Por produto</div>
+              <table><thead><tr><th>Produto</th><th style="text-align:right">Vendas</th><th style="text-align:right">Reemb.</th><th style="text-align:right">Faturamento</th></tr></thead>
+              <tbody id="cz-f-produto"></tbody></table>
+              <div id="cz-f-viraram" class="cz-f-destaque"></div>
+            </div>
+          </div>
+          <div class="cz-f-titulo">e) Engajamento <span class="cz-f-sub">(base inteira, sem contas de teste)</span></div>
+          <div class="stats-grid" id="cz-f-engaj"></div>
+          <div class="cz-nota" id="cz-f-pendencias"></div>
         </div>
       </div><!-- /caderno -->
 
@@ -2816,13 +2990,57 @@ select.inp { cursor:pointer; }
               <div class="lh-acc-hd" onclick="openLhSection('lhs-cenadrop')">
                 <div class="lh-acc-bar" style="background:#14b8a6"></div>
                 <span class="lh-acc-title">🎬 CenaDrop Flow</span>
-                <span class="lh-acc-count">5</span>
+                <span class="lh-acc-count">8</span>
                 <span class="lh-acc-chevron">▾</span>
               </div>
               <div class="lh-cards" style="--lh-color:#14b8a6">
+                <div class="lh-card lh-item" data-search="cenadrop vendas pagina venda pv planos cenadrop.com.br">
+                  <div class="lh-card-name">Página de Vendas — Planos</div>
+                  <div class="lh-card-desc">Página de vendas oficial (/planos), já na seção dos planos</div>
+                  <div class="lh-card-footer">
+                    <span class="lh-badge checkout">Vendas</span>
+                    <div class="lh-card-acts">
+                      <button onclick="window.open('https://www.cenadrop.com.br/planos#planos','_blank')" title="Abrir">↗</button>
+                      <button onclick="copyLink('https://www.cenadrop.com.br/planos#planos',this)" title="Copiar">⎘</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="lh-card lh-item" data-search="hotmart checkout pagamento compra cenadrop plano mensal assinatura">
+                  <div class="lh-card-name">Checkout — Plano Mensal</div>
+                  <div class="lh-card-desc">R$ 37/mês · oferta b05v1myz</div>
+                  <div class="lh-card-footer">
+                    <span class="lh-badge checkout">Pagamento</span>
+                    <div class="lh-card-acts">
+                      <button onclick="window.open('https://pay.hotmart.com/R107828804T?off=b05v1myz&src=planos&bid=1791913284279','_blank')" title="Abrir">↗</button>
+                      <button onclick="copyLink('https://pay.hotmart.com/R107828804T?off=b05v1myz&src=planos&bid=1791913284279',this)" title="Copiar">⎘</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="lh-card lh-item" data-search="hotmart checkout pagamento compra cenadrop plano trimestral assinatura">
+                  <div class="lh-card-name">Checkout — Plano Trimestral</div>
+                  <div class="lh-card-desc">3x R$ 28,91 ou R$ 81 à vista · oferta e84ix4kb</div>
+                  <div class="lh-card-footer">
+                    <span class="lh-badge checkout">Pagamento</span>
+                    <div class="lh-card-acts">
+                      <button onclick="window.open('https://pay.hotmart.com/R107828804T?off=e84ix4kb&src=planos&bid=1791913343790','_blank')" title="Abrir">↗</button>
+                      <button onclick="copyLink('https://pay.hotmart.com/R107828804T?off=e84ix4kb&src=planos&bid=1791913343790',this)" title="Copiar">⎘</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="lh-card lh-item" data-search="hotmart checkout pagamento compra cenadrop plano anual assinatura">
+                  <div class="lh-card-name">Checkout — Plano Anual</div>
+                  <div class="lh-card-desc">12x R$ 21,10 ou R$ 204 à vista · oferta q1820l9p (melhor preço)</div>
+                  <div class="lh-card-footer">
+                    <span class="lh-badge checkout">Pagamento</span>
+                    <div class="lh-card-acts">
+                      <button onclick="window.open('https://pay.hotmart.com/R107828804T?off=q1820l9p&src=planos&bid=1791913341927','_blank')" title="Abrir">↗</button>
+                      <button onclick="copyLink('https://pay.hotmart.com/R107828804T?off=q1820l9p&src=planos&bid=1791913341927',this)" title="Copiar">⎘</button>
+                    </div>
+                  </div>
+                </div>
                 <div class="lh-card lh-item" data-search="cenadrop vendas pagina venda cenadrop.com.br">
-                  <div class="lh-card-name">Página de Vendas</div>
-                  <div class="lh-card-desc">Página de vendas principal do CenaDrop</div>
+                  <div class="lh-card-name">Página de Vendas antiga (/vendas)</div>
+                  <div class="lh-card-desc">Versão anterior, mantida no ar (vai redirecionar pra /planos)</div>
                   <div class="lh-card-footer">
                     <span class="lh-badge checkout">Vendas</span>
                     <div class="lh-card-acts">
@@ -2832,8 +3050,8 @@ select.inp { cursor:pointer; }
                   </div>
                 </div>
                 <div class="lh-card lh-item" data-search="hotmart checkout pagamento compra cenadrop">
-                  <div class="lh-card-name">Checkout Hotmart</div>
-                  <div class="lh-card-desc">Link de compra direto — oferta padrão</div>
+                  <div class="lh-card-name">Checkout antigo</div>
+                  <div class="lh-card-desc">Oferta anterior aos planos (h52a6id8)</div>
                   <div class="lh-card-footer">
                     <span class="lh-badge checkout">Pagamento</span>
                     <div class="lh-card-acts">
@@ -2850,17 +3068,6 @@ select.inp { cursor:pointer; }
                     <div class="lh-card-acts">
                       <button onclick="window.open('https://cenadrop.com.br/download','_blank')" title="Abrir">↗</button>
                       <button onclick="copyLink('https://cenadrop.com.br/download',this)" title="Copiar">⎘</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="lh-card lh-item" data-search="cenadrop download srt legendas">
-                  <div class="lh-card-name">Download SRT</div>
-                  <div class="lh-card-desc">Versão SRT / legendas</div>
-                  <div class="lh-card-footer">
-                    <span class="lh-badge">Download</span>
-                    <div class="lh-card-acts">
-                      <button onclick="window.open('https://cenadrop.com.br/downloadsrt','_blank')" title="Abrir">↗</button>
-                      <button onclick="copyLink('https://cenadrop.com.br/downloadsrt',this)" title="Copiar">⎘</button>
                     </div>
                   </div>
                 </div>
@@ -3091,7 +3298,7 @@ select.inp { cursor:pointer; }
 
                 <div class="lh-card lh-item" data-search="escola canal monetizado marcos checkout hotmart youtube">
                   <div class="lh-card-name">Escola Canal Monetizado</div>
-                  <div class="lh-card-desc">Checkout Hotmart — Canal Monetizado</div>
+                  <div class="lh-card-desc">Checkout comum (SEM comissão) — p/ indicar use o link em 🤝 Afiliados</div>
                   <div class="lh-card-footer">
                     <span class="lh-badge checkout">Checkout</span>
                     <div class="lh-card-acts">
@@ -3161,6 +3368,51 @@ select.inp { cursor:pointer; }
                   </div>
                 </div>
 
+              </div>
+            </div>
+
+            <!-- ── AFILIADOS (links COM o seu código — geram comissão) ── -->
+            <div class="lh-acc" id="lhs-afiliados">
+              <div class="lh-acc-hd" onclick="openLhSection('lhs-afiliados')">
+                <div class="lh-acc-bar" style="background:#28c76f"></div>
+                <span class="lh-acc-title">🤝 Afiliados (sua comissão)</span>
+                <span class="lh-acc-count">3</span>
+                <span class="lh-acc-chevron">▾</span>
+              </div>
+              <div class="lh-cards" style="--lh-color:#28c76f">
+                <div class="lh-card lh-item" data-search="afiliado afiliacao comissao hotlink escola canal monetizado marcos vendas">
+                  <div class="lh-card-name">Escola Canal Monetizado — Página de Vendas</div>
+                  <div class="lh-card-desc">Seu link de afiliado (Hotlink F106273281X) — comissão sua</div>
+                  <div class="lh-card-footer">
+                    <span class="lh-badge checkout">Afiliado</span>
+                    <div class="lh-card-acts">
+                      <button onclick="window.open('https://go.hotmart.com/F106273281X','_blank')" title="Abrir">↗</button>
+                      <button onclick="copyLink('https://go.hotmart.com/F106273281X',this)" title="Copiar">⎘</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="lh-card lh-item" data-search="afiliado afiliacao comissao hotlink escola canal monetizado marcos produto">
+                  <div class="lh-card-name">Escola Canal Monetizado — Página do Produto</div>
+                  <div class="lh-card-desc">Seu link de afiliado (F106273281X, dp=1) — comissão sua</div>
+                  <div class="lh-card-footer">
+                    <span class="lh-badge checkout">Afiliado</span>
+                    <div class="lh-card-acts">
+                      <button onclick="window.open('https://go.hotmart.com/F106273281X?dp=1','_blank')" title="Abrir">↗</button>
+                      <button onclick="copyLink('https://go.hotmart.com/F106273281X?dp=1',this)" title="Copiar">⎘</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="lh-card lh-item" data-search="afiliado afiliacao comissao hotlink jejum intermitente nexus guia">
+                  <div class="lh-card-name">Jejum Intermitente — Guia (Nexus)</div>
+                  <div class="lh-card-desc">Seu link de afiliado (I103816246V) — usado nas descrições do canal Nexus</div>
+                  <div class="lh-card-footer">
+                    <span class="lh-badge checkout">Afiliado</span>
+                    <div class="lh-card-acts">
+                      <button onclick="window.open('https://go.hotmart.com/I103816246V','_blank')" title="Abrir">↗</button>
+                      <button onclick="copyLink('https://go.hotmart.com/I103816246V',this)" title="Copiar">⎘</button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -3390,67 +3642,68 @@ select.inp { cursor:pointer; }
         <div class="sec-panel active" id="monitor-usage">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px">
             <div>
-              <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:3px">Monitoramento de Planos Gratuitos</div>
-              <div style="font-size:13px;color:var(--muted)">Uso da infraestrutura — <span id="mon-updated">carregando...</span></div>
+              <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:3px">Ferramentas do dev — consumo e saúde</div>
+              <div style="font-size:13px;color:var(--muted)">Números reais das APIs (Vercel, Supabase, GitHub) e do log de e-mails — <span id="mon-updated">carregando...</span></div>
             </div>
             <button class="btn-sm" onclick="loadMonitor()">↻ Atualizar</button>
           </div>
 
+          <!-- Sites e bots no ar -->
+          <div class="mon-card" style="margin-bottom:16px">
+            <div class="mon-header">
+              <div class="mon-logo" style="background:rgba(34,197,94,.12);color:var(--green)">●</div>
+              <div><div class="mon-svc-name">No ar agora</div><div class="mon-svc-plan">Sites, downloads e bots — resposta medida pelo servidor</div></div>
+              <div class="mon-chip ok" id="mon-up-chip">…</div>
+            </div>
+            <div class="mon-up-grid" id="mon-up-lista"><div class="loading">Carregando...</div></div>
+          </div>
+
           <div class="mon-grid">
+            <!-- Vercel -->
+            <div class="mon-card mon-wide">
+              <div class="mon-header">
+                <div class="mon-logo vercel">▲</div>
+                <div><div class="mon-svc-name">Vercel</div><div class="mon-svc-plan" id="mon-vc-plan">time rn5</div></div>
+                <div class="mon-chip ok" id="mon-vc-chip">…</div>
+              </div>
+              <div class="mon-metrics" id="mon-vc-metrics"><div class="loading">Carregando...</div></div>
+              <a href="https://vercel.com/rn5/~/usage" target="_blank" class="mon-link">Abrir uso na Vercel →</a>
+            </div>
 
             <!-- Supabase -->
             <div class="mon-card">
               <div class="mon-header">
                 <div class="mon-logo supabase">⚡</div>
-                <div><div class="mon-svc-name">Supabase</div><div class="mon-svc-plan">Free Plan</div></div>
-                <div class="mon-chip ok" id="mon-sb-chip">Live</div>
+                <div><div class="mon-svc-name">Supabase</div><div class="mon-svc-plan">Plano grátis · innjzuceegsoffadikon</div></div>
+                <div class="mon-chip ok" id="mon-sb-chip">…</div>
               </div>
-              <div class="mon-metrics" id="mon-sb-metrics">
-                <div class="loading">Carregando...</div>
-              </div>
-              <a href="https://app.supabase.com" target="_blank" class="mon-link">Abrir Dashboard →</a>
-            </div>
-
-            <!-- Vercel -->
-            <div class="mon-card">
-              <div class="mon-header">
-                <div class="mon-logo vercel">▲</div>
-                <div><div class="mon-svc-name">Vercel</div><div class="mon-svc-plan">Hobby Plan</div></div>
-                <div class="mon-chip ok" id="mon-vc-chip">Live</div>
-              </div>
-              <div class="mon-metrics" id="mon-vc-metrics">
-                <div class="loading">Carregando...</div>
-              </div>
-              <a href="https://vercel.com/dashboard" target="_blank" class="mon-link">Abrir Dashboard →</a>
+              <div class="mon-metrics" id="mon-sb-metrics"><div class="loading">Carregando...</div></div>
+              <a href="https://supabase.com/dashboard/project/innjzuceegsoffadikon/settings/billing/usage" target="_blank" class="mon-link">Abrir uso no Supabase →</a>
             </div>
 
             <!-- Resend -->
             <div class="mon-card">
               <div class="mon-header">
                 <div class="mon-logo resend">✉</div>
-                <div><div class="mon-svc-name">Resend</div><div class="mon-svc-plan">Free Plan</div></div>
-                <div class="mon-chip ok" id="mon-rs-chip">Live</div>
+                <div><div class="mon-svc-name">Resend · e-mails</div><div class="mon-svc-plan" id="mon-rs-plan">eventos do webhook (email_eventos)</div></div>
+                <div class="mon-chip ok" id="mon-rs-chip">…</div>
               </div>
-              <div class="mon-metrics" id="mon-rs-metrics">
-                <div class="loading">Carregando...</div>
-              </div>
-              <a href="https://resend.com/overview" target="_blank" class="mon-link">Abrir Dashboard →</a>
+              <div class="mon-metrics" id="mon-rs-metrics"><div class="loading">Carregando...</div></div>
+              <a href="https://resend.com/emails" target="_blank" class="mon-link">Abrir Resend →</a>
             </div>
 
             <!-- GitHub -->
             <div class="mon-card">
               <div class="mon-header">
                 <div class="mon-logo github">⑂</div>
-                <div><div class="mon-svc-name">GitHub</div><div class="mon-svc-plan">Free Plan</div></div>
-                <div class="mon-chip ok" id="mon-gh-chip">Live</div>
+                <div><div class="mon-svc-name">GitHub</div><div class="mon-svc-plan">repositórios · tamanho no GitHub (compactado)</div></div>
+                <div class="mon-chip ok" id="mon-gh-chip">…</div>
               </div>
-              <div class="mon-metrics" id="mon-gh-metrics">
-                <div class="loading">Carregando...</div>
-              </div>
-              <a href="https://github.com/settings/billing/summary" target="_blank" class="mon-link">Ver Billing →</a>
+              <div class="mon-metrics" id="mon-gh-metrics"><div class="loading">Carregando...</div></div>
+              <a href="https://github.com/rnsmidia?tab=repositories" target="_blank" class="mon-link">Abrir GitHub →</a>
             </div>
-
           </div>
+          <div class="mon-note" style="margin-top:14px">Também roda sozinho no Mac: <code>~/Projetos/checagem-consumo</code> avisa no #alertas do Staff (segunda 09h + resumo dia 1º).</div>
         </div>
         <!-- ── YouTube API Monitor ── -->
         <div class="sec-panel" id="monitor-yt-api">
@@ -4030,7 +4283,7 @@ function switchProduct(prod) {
   closeMobileSidebar();
   updateMobileTitle(prodLabels[prod] || prod);
   document.getElementById('bc-prod').textContent = prodLabels[prod] || prod;
-  const labels = { dashboard:'Dashboard', licenses:'Alunos & Licenças', users:'Alunos', buyers:'Alunos', usage:'Monitor de Uso', blast:'Blast Email', main:'Todos os Links' };
+  const labels = { dashboard:'Dashboard', licenses:'Alunos & Licenças', users:'Alunos', buyers:'Alunos', usage:'Monitor de Uso', blast:'Blast Email', diag:'Diagnósticos', main:'Todos os Links' };
   document.getElementById('bc-sec').textContent = labels[curSec[prod] || 'dashboard'] || '—';
   if (prod === 'overview')  { document.getElementById('bc-sec').textContent = 'Visão Geral'; loadOverview(); }
   if (prod === 'narrativa') { switchSection('narrativa', curSec['narrativa'] || 'dashboard'); loadNarrativaUsers(); }
@@ -4148,6 +4401,284 @@ async function deleteAcesso() {
   const r = await apiCall('acessos-delete', { id: acEditingId });
   if (r && r.ok) { toast('🗑️ Excluído', 'success'); closeAcessoModal(); loadAcessos(); }
   else toast('Erro: ' + ((r && r.error) || ''), 'error');
+}
+
+
+// ══ 11/11/26 — Diagnósticos do CenaDrop MULTI (programa → admin.js 'multi-diag'; aqui: 'mdiag-list'/'mdiag-get') ══
+let mdAtual = null, mdFiltro = 'tudo';
+const mdPlat = (p) => /^darwin/.test(p || '') ? 'Mac ' + (/arm64/.test(p) ? 'Apple' : 'Intel') : /^win/.test(p || '') ? 'Windows' : (p || '—');
+async function loadMDiag() {
+  const box = document.getElementById('md-lista'); if (!box) return;
+  box.innerHTML = '<div class="dg-vazio">Carregando…</div>';
+  try {
+    const d = await apiCall('mdiag-list', { busca: (document.getElementById('md-busca').value || '').trim() });
+    if (!d.ok) throw new Error(d.error || 'erro');
+    const its = d.itens || [];
+    if (!its.length) { box.innerHTML = '<div class="dg-vazio">Nenhum diagnóstico do Multi ainda. Chegam quando alguém clica em 🩺 Diagnóstico no rodapé do programa.</div>'; return; }
+    box.innerHTML = `<table class="dg-tab"><tr><th>Quando</th><th>Código</th><th>Aluno</th><th>Versão</th><th>Onde</th><th>Resumo</th></tr>${its.map(it => `
+      <tr data-mdid="${it.id}" onclick="abrirMDiag('${it.id}')"><td>${dgQuando(it.criado)}</td><td><b>${dgEsc(it.codigo)}</b></td>
+      <td>${dgEsc((it.nome || '').split(' ')[0] || '—')} <span class="dg-dim">· ${dgEsc(it.email || '')}</span></td>
+      <td>${dgEsc(it.versao || '—')}</td><td>${dgEsc(mdPlat(it.plataforma))}</td>
+      <td>${it.mensagem ? '<i>“' + dgEsc(it.mensagem.slice(0, 80)) + '”</i><br>' : ''}<span class="dg-dim">${dgEsc(it.resumo || '')}</span></td></tr>`).join('')}</table>`;
+  } catch (e) { box.innerHTML = '<div class="dg-vazio">Erro ao carregar: ' + dgEsc(e.message) + '</div>'; }
+}
+async function abrirMDiag(id) {
+  document.querySelectorAll('[data-mdid]').forEach(tr => tr.classList.toggle('sel', tr.dataset.mdid === id));
+  const box = document.getElementById('md-detalhe'); box.style.display = ''; box.innerHTML = '<div class="dg-vazio">Abrindo…</div>';
+  try {
+  const d = await apiCall('mdiag-get', { id });
+  if (!d.ok || !d.item) { box.innerHTML = '<div class="dg-vazio">' + (d.error ? 'Erro: ' + dgEsc(d.error) : 'Não encontrei esse diagnóstico.') + '</div>'; return; }
+  mdAtual = JSON.parse(JSON.stringify(d.item), (k, v) => (k === 'toString' || k === 'valueOf') ? undefined : v); mdFiltro = 'tudo';   // chave "toString" no pacote quebrava a tela
+  // 13/11 (revisão): TUDO que vem de `estado` passa por dgEsc — o pacote é montado no computador de quem manda
+  const it = mdAtual, e = (it.estado && typeof it.estado === 'object') ? it.estado : {};
+  const arr = (v) => Array.isArray(v) ? v : [];
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? v : null;
+  const mono = "font:500 11px/1.6 'JetBrains Mono',monospace";
+  const cfTxt = (x) => obj(x) ? Object.values(x).filter(v => v != null && typeof v !== 'object').map(dgEsc).join(' · ') : '';
+  const todas = arr(e.contas).filter(obj);
+  const usadas = todas.filter(c => !/^(desconectada|desconhecida)$/.test(c.situacao || '') || arr(c.envios).length);
+  const vazias = todas.filter(c => !usadas.includes(c)).map(c => dgEsc(c.n));
+  const contas = usadas.map(c => {
+    const env = arr(c.envios).filter(obj).slice(-8).map(r => { const ps = arr(r.passos).filter(obj); const fim = ps.find(p => p.etapa !== 'cabecalho'); const cab = ps.find(p => p.etapa === 'cabecalho');
+      return `<div>${dgHM(Number(r.saiu))} ${dgEsc(r.rpc)} · cabeçalho ${cab ? (Number(cab.ms) / 1000).toFixed(1) + ' s' : '<b style="color:#f87171">nunca</b>'} · ${fim ? dgEsc(fim.etapa) + ' ' + (Number(fim.ms) / 1000).toFixed(1) + ' s' + (fim.fatos ? ' · ' + dgEsc(fim.fatos) : '') + (fim.erro ? ' · ' + dgEsc(fim.erro) : '') : '<b style="color:#f87171">sem fim</b>'}</div>`; }).join('');
+    const lo = obj(c.lote), cf = obj(c.config);
+    return `<div class="dg-q" style="margin-top:8px"><b>Conta ${dgEsc(c.n)}</b> · ${dgEsc(c.situacao)}${c.saldo != null ? ' · ' + dgEsc(c.saldo) + ' créditos' : ''}${c.tipoConta ? ' · ' + dgEsc(c.tipoConta) : ''}${c.soImagens ? ' · só imagens' : ''}${c.usaLP ? ' · vídeo grátis' : ''}${c.noLote ? ' · <b>no lote</b>' : ''}${c.verAberto ? ' · Ver o Flow aberto' : ''}${Number(c.pausadaAte) > Date.parse(it.criado) ? ' · ⏸ até ' + dgHM(Number(c.pausadaAte)) : ''}
+      ${c.projeto ? `<div class="dg-dim">projeto ${dgEsc(c.projetoNome || '')} ${dgEsc(String(c.projeto).slice(0, 8))}${c.modeloVideo ? ' · ' + dgEsc(c.modeloVideo) : ''}</div>` : ''}
+      ${lo && (lo.rampa != null || lo.noAr || lo.saiu || lo.semVideo || lo.semImagem || lo.modo) ? `<div class="dg-dim">no ar ${dgEsc(lo.noAr)}${lo.rampa != null ? ' · rampa ' + dgEsc(lo.rampa) : ''}${lo.enviando != null ? ' · enviando a cena ' + dgEsc(lo.enviando) : ''}${lo.recarregando ? ' · recarregando' : ''}${lo.saiu ? ' · <b>saiu do lote</b>' : ''}${lo.semVideo ? ' · sem o modelo de vídeo' : ''}${lo.semImagem ? ' · sem o modelo de imagem' : ''}${lo.modo ? ' · caixa em ' + dgEsc(lo.modo) : ''}</div>` : ''}
+      ${cf ? `<div class="dg-dim">⚙️ vídeo: ${cfTxt(cf.video) || '—'}<br>⚙️ imagem: ${cfTxt(cf.imagem) || '—'}</div>` : ''}
+      ${env ? `<div style="margin-top:4px;${mono}">${env}</div>` : ''}</div>`; }).join('') + (vazias.length ? `<div class="dg-dim" style="margin-top:6px">Sem conta nas vagas ${vazias.join(', ')}</div>` : '');
+  const csv = obj(e.csv), lote = obj(e.lote), lt = lote ? obj(lote.relatorio) : null;
+  const fora = csv ? arr(csv.cenas).filter(c => obj(c) && c.s && c.s !== 'baixada') : [];
+  const cenas = fora.map(c => `<tr class="${/falh|recus|pol/.test(c.s) ? 'bad' : ''}"><td>${dgEsc(c.n)}</td><td>${c.tipo === 'imagem' ? '🖼' : c.tipo ? '🎬' : ''}</td><td>${dgEsc(c.s)}</td><td>${dgEsc(c.conta || '')}</td><td>${dgEsc(c.motivo || '')}${c.op ? ' <span class="dg-dim">…' + dgEsc(c.op) + '</span>' : ''}</td></tr>`).join('');
+  // duração: do início ao FIM do lote (o programa 0.1.1 manda "minutos" contado até a hora do envio)
+  const dur = !lote ? '' : lote.rodando ? 'em andamento' : (Number(lote.inicio) && Number(lote.fimEm) ? (Math.round((Number(lote.fimEm) - Number(lote.inicio)) / 6000) / 10) + ' min' : (lt && lt.minutos != null ? dgEsc(lt.minutos) + ' min' : ''));
+  const porConta = lt && obj(lt.porConta) ? Object.entries(lt.porConta).map(([n, p]) => obj(p) ? `<div class="dg-dim">Conta ${dgEsc(n)}: ${dgEsc(p.aceitas)} aceitas · ${dgEsc(p.baixadas)} baixadas${obj(p.falhasNoGoogle) && Object.keys(p.falhasNoGoogle).length ? ' · falhas no Google: ' + Object.entries(p.falhasNoGoogle).map(([k, v]) => dgEsc(k) + ' ' + dgEsc(v)).join(', ') : (p.falhasNoGoogle && !obj(p.falhasNoGoogle) ? ' · ' + dgEsc(p.falhasNoGoogle) + ' falhas no Google' : '')}${obj(p.recusadas) && Object.keys(p.recusadas).length ? ' · recusas: ' + Object.entries(p.recusadas).map(([k, v]) => dgEsc(k) + ' ' + dgEsc(v)).join(', ') : ''}${p.medianaSegundos != null ? ' · mediana ' + dgEsc(p.medianaSegundos) + ' s' : ''}</div>` : '').join('') : '';
+  const ev = arr(it.linha_tempo).filter(obj), cfg = obj(e.config), cr = obj(e.criacao), lic = obj(e.licenca), atu = obj(e.atualizacao);
+  box.innerHTML = `<div class="dg-det"><div class="dg-side">
+      <b>${dgEsc(it.codigo)}</b> · ${dgQuando(it.criado)}<br><b>${dgEsc(it.nome || '—')}</b><br>${dgEsc(it.email || '')}<br>chave <b>${dgEsc(it.chave || '')}</b><br>
+      Multi <b>${dgEsc(it.versao || '?')}</b> · <b>${dgEsc(mdPlat(it.plataforma))}</b><br><span class="dg-dim">${dgEsc(it.sistema || '')}</span>
+      ${it.mensagem ? `<div class="dg-q">“${dgEsc(it.mensagem)}”</div>` : ''}
+      <div class="dg-res">🧭 <b>Resumo:</b> ${dgEsc(it.resumo || '')}</div>
+      ${it.estado == null || e._cortado ? '<div class="dg-q" style="color:#fbbf24">⚠ O estado (contas, CSV, lote) ' + (e._cortado ? 'foi gravado só em parte' : 'não foi gravado') + ': passou do limite do servidor. O registro ao lado está completo.</div>' : ''}
+      ${lic && !lic.ativa ? `<div class="dg-q">🔑 chave não ativa: ${dgEsc(lic.motivo || '')} ${dgEsc(lic.erro || '')}</div>` : ''}
+      ${atu && (atu.erro || atu.consulta) ? `<div class="dg-q">⬆ atualização: ${dgEsc(atu.etapa || '')} ${dgEsc(atu.erro || '')} ${atu.consulta ? '<span class="dg-dim">(' + dgEsc(atu.consulta) + ')</span>' : ''}</div>` : ''}
+      ${e.ocupado || cr ? `<div class="dg-q">⏳ ${cr ? 'criando personagens: ' + dgEsc(cr.feito) + ' de ' + dgEsc(cr.total) + (cr.parar ? ' (parando)' : '') : 'programa ocupado: ' + dgEsc(e.ocupado)}</div>` : ''}
+      ${cfg ? `<div class="dg-q">⚙️ <b>Configuração salva</b><br><span class="dg-dim">vídeo: ${cfTxt(cfg.video) || '—'}<br>imagem: ${cfTxt(cfg.imagem) || '—'}</span></div>` : ''}
+      ${contas}
+      ${arr(e.personagens).filter(obj).length ? `<div class="dg-q" style="margin-top:8px">🎭 ${arr(e.personagens).filter(obj).map(p => dgEsc(p.nome) + (p.base ? ' (Base fixa)' : '') + ' (contas ' + Object.keys(obj(p.contas) || {}).map(dgEsc).join(', ') + ')').join(' · ')}</div>` : ''}
+      <details class="dg-q" style="margin-top:10px"><summary style="cursor:pointer;color:#fff">📋 Estado completo (JSON)</summary><pre style="white-space:pre-wrap;font:500 10.5px/1.5 'JetBrains Mono',monospace;max-height:400px;overflow:auto">${dgEsc(JSON.stringify(e, null, 1))}</pre></details>
+      <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><button class="dg-btn" onclick="mdBaixar()">⬇ Baixar .txt</button></div>
+    </div><div class="dg-main">
+      ${lote ? `<div class="dg-lote"><h4>Último lote${dur ? ' · ' + dur : ''}${lote.deArquivo ? ' <span class="dg-dim">(lido do arquivo: o programa foi reaberto depois do lote)</span>' : ''}${lote.outroCsv ? ' <span class="dg-dim">· de OUTRO CSV, não do que está aberto abaixo</span>' : ''}</h4><div class="dg-tot"><span>${dgEsc(lt && lt.resumo ? lt.resumo : (lote.deArquivo ? 'sem relatório: o programa fechou antes do fim do lote, ou a pasta do lote saiu do lugar' : 'sem relatório'))}</span></div>${lote.janela != null ? `<div class="dg-dim">janela ${dgEsc(lote.janela)} por conta · teto ${dgEsc(lote.teto)}${lote.rodando ? ' · <b>rodando agora</b>' : ''}</div>` : ''}${porConta}</div>` : ''}
+      ${csv ? `<details class="dg-sec"${cenas ? ' open' : ''}><summary>🎬 CSV ${dgEsc(csv.nome)} · ${dgEsc(csv.total)} cenas · fora de "baixada": ${fora.length}${csv.deArquivo ? ' · lido do arquivo' : ''}</summary><div class="dg-cenas"><table><tr class="hd"><th>cena</th><th>tipo</th><th>estado</th><th>conta</th><th>motivo</th></tr>${cenas || '<tr><td colspan=5>todas baixadas ou sem estado</td></tr>'}</table></div></details>` : ''}
+      ${ev.length ? `<details class="dg-sec"><summary>🧾 Eventos do último lote · ${ev.length}${ev.length > 400 ? ' (mostrando os 400 últimos; todos no .txt)' : ''}</summary><div class="dg-cenas"><table><tr class="hd"><th>hora</th><th>evento</th><th>conta</th><th>cena</th><th>fim</th><th>motivo</th></tr>${ev.slice(-400).map(x => `<tr><td>${x.t ? dgEsc(dgHora(Date.parse(x.t))) : ''}</td><td>${dgEsc(x.tipo)}${x.fato ? ' ' + dgEsc(x.fato) : ''}${x.tipoCena === 'imagem' ? ' 🖼' : ''}</td><td>${dgEsc(x.conta || '')}</td><td>${dgEsc(x.cena || '')}</td><td>${dgEsc(typeof x.fim === 'string' ? x.fim : typeof x.codigo === 'string' ? x.codigo : '')}</td><td>${dgEsc(typeof x.motivo === 'string' ? x.motivo : typeof x.erro === 'string' ? x.erro : '')}</td></tr>`).join('')}</table></div></details>` : ''}
+      <div class="dg-flt"><span class="dg-chip on" data-mdfil="tudo">Tudo</span><span class="dg-chip" data-mdfil="prob">Só problemas</span><span class="dg-chip" data-mdfil="sonda">🔬 Sonda do envio</span>${[...new Set(arr(mdAtual.linhas).filter(obj).map(l => l.o).filter(o => /^c\d+$/.test(o)))].sort((x, y) => x.slice(1) - y.slice(1)).map(o => `<span class="dg-chip" data-mdfil="${o}">Conta ${o.slice(1)}</span>`).join('')}<span class="dg-chip" data-mdfil="app">Programa</span></div>
+      <div class="dg-ln" id="md-ln"></div>
+    </div></div>`;
+  mdRender(); box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) { box.innerHTML = '<div class="dg-vazio">Erro ao abrir: ' + dgEsc(err && err.message) + '</div>'; }
+}
+// não usar 🔑 sozinho ("🔑 chave ativada" é linha normal) nem "depurador solto" (sai em todo fechamento de janela)
+const MD_PROB = /⚠️|❌|🚨|🛑|🧩|🎛️|💳|🐢|✋|↩️|⛔|🚫|não chegou|não terminou|não baixou|não pôde ser lido|falhou|falha ao|sem desfecho|sessão desta conta caiu|a conta saiu|sai do lote|não existe em nenhuma conta|a cena vai pra outra conta|NENHUMA conta pode|chave não ativou|o diagnóstico não foi|sem escuta|PUBLIC_ERROR|UNUSUAL|💥/;
+function mdRender() {
+  const el = document.getElementById('md-ln'); if (!el || !mdAtual) return;
+  document.querySelectorAll('[data-mdfil]').forEach(x => x.classList.toggle('on', x.dataset.mdfil === mdFiltro));
+  const ls = (Array.isArray(mdAtual.linhas) ? mdAtual.linhas : []).filter(l => l && typeof l === 'object').filter(l => mdFiltro === 'tudo' || (mdFiltro === 'prob' ? MD_PROB.test(l.x) : mdFiltro === 'sonda' ? /🔬|🧩/.test(l.x) : l.o === mdFiltro));
+  let ant = null; const out = [];
+  for (const l of ls) {
+    if (ant && ant.t && l.t && l.t - ant.t > 5 * 60000) out.push(`<div class="dg-div">⏸ ${Math.round((l.t - ant.t) / 60000)} min sem atividade</div>`);
+    if (/^▶ lote:/.test(l.x)) out.push(`<div class="dg-div lote">── novo lote · ${dgHora(l.t)} ──</div>`);
+    if (/^pronto · v/.test(l.x)) out.push(`<div class="dg-div">── programa aberto · ${dgHora(l.t)} ──</div>`);
+    out.push(`<div class="${MD_PROB.test(l.x) ? 'err' : ''}"><span class="ts">${l.t ? new Date(l.t).toLocaleString('pt-BR') : '—'}</span> <span class="dg-dim">[${dgEsc(l.o)}]</span> ${dgEsc(l.x)}</div>`); ant = l;
+  }
+  el.innerHTML = out.join('') || '<div class="dg-vazio">Nada nesse filtro.</div>'; el.scrollTop = el.scrollHeight;
+}
+document.addEventListener('click', (ev) => { const t = ev.target.closest('[data-mdfil]'); if (t) { mdFiltro = t.dataset.mdfil; mdRender(); } });
+function mdBaixar() {
+  if (!mdAtual) return; const it = mdAtual;
+  const iso = (t) => { const d = new Date(t); return t && !isNaN(d) ? d.toISOString() : '(sem hora)'; };
+  const txt = [`${it.codigo} · ${it.nome || ''} <${it.email || ''}> · Multi ${it.versao} · ${it.plataforma} · ${it.sistema || ''}`, 'Enviado: ' + new Date(it.criado).toLocaleString('pt-BR'), it.mensagem ? 'Mensagem: ' + it.mensagem : '', 'Resumo: ' + (it.resumo || ''), '',
+    '== ESTADO ==', JSON.stringify(it.estado, null, 1), '', '== REGISTRO ==', ...(it.linhas || []).map(l => iso(l.t) + ' [' + l.o + '] ' + l.x), '', '== EVENTOS DO ÚLTIMO LOTE ==', ...(it.linha_tempo || []).map(x => JSON.stringify(x))].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = it.codigo + '.txt'; a.click();
+}
+
+// ══ 05/10/26 — Diagnósticos do CenaDrop (extensão → admin.js 'cd-diag'; aqui: 'diag-list'/'diag-get') ══
+let dgTipo = '', dgPlat = '', dgItens = [], dgAtual = null, dgFiltro = 'tudo';
+const dgEsc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const dgQuando = (iso) => { const d = new Date(iso), h = new Date(); const hm = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === h.toDateString()) return 'hoje ' + hm; const o = new Date(h); o.setDate(h.getDate() - 1);
+  if (d.toDateString() === o.toDateString()) return 'ontem ' + hm; return d.toLocaleDateString('pt-BR') + ' ' + hm; };
+const dgTag = (e) => { const c = /política|REFUSED|POLICY/i.test(e.codigo) ? 'bl' : (/limite/i.test(e.codigo) ? 'am' : ''); return `<span class="dg-tag ${c}">${dgEsc(e.codigo)}${e.n > 1 ? ' ×' + e.n : ''}</span>`; };
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-dgtipo],[data-dgplat],[data-dgfil]'); if (!t) return;
+  if (t.dataset.dgtipo !== undefined) { dgTipo = t.dataset.dgtipo; document.querySelectorAll('[data-dgtipo]').forEach(x => x.classList.toggle('on', x === t)); loadDiag(); }
+  else if (t.dataset.dgplat !== undefined) { dgPlat = t.dataset.dgplat; document.querySelectorAll('[data-dgplat]').forEach(x => x.classList.toggle('on', x === t)); loadDiag(); }
+  else if (t.dataset.dgfil !== undefined) { dgFiltro = t.dataset.dgfil; dgRenderLinhas(); }
+});
+async function loadDiag() {
+  const box = document.getElementById('dg-lista'); if (!box) return;
+  box.innerHTML = '<div class="dg-vazio">Carregando…</div>';
+  try {
+    const d = await apiCall('diag-list', { tipo: dgTipo, plataforma: dgPlat, busca: (document.getElementById('dg-busca').value || '').trim() });
+    if (!d.ok) throw new Error(d.error || 'erro');
+    dgItens = d.itens || [];
+    if (!dgItens.length) { box.innerHTML = '<div class="dg-vazio">Nenhum diagnóstico ainda. Eles chegam quando o aluno clica em 🩺 Diagnóstico na extensão (ou sozinhos, quando uma cena falha).</div>'; return; }
+    box.innerHTML = `<table class="dg-tab"><tr><th>Quando</th><th>Aluno</th><th>Versão</th><th>Onde</th><th>Erros</th><th>Origem</th></tr>${dgItens.map(it => `
+      <tr data-dgid="${it.id}" onclick="abrirDiag('${it.id}')"><td>${dgQuando(it.criado)}</td>
+      <td>${dgEsc((it.nome || '').split(' ')[0] || '—')} <span class="dg-dim">· ${dgEsc(it.email || '')} · ${dgEsc(String(it.chave || '').slice(0, 7))}…</span></td>
+      <td>${dgEsc(it.versao || '—')}</td><td>${it.plataforma === 'vids' ? 'Vids' : it.plataforma === 'flow' ? 'Flow' : '—'}</td>
+      <td>${(it.erros || []).map(dgTag).join('') || '<span class="dg-dim">sem erro registrado</span>'}${it.desfecho && it.desfecho.total ? `<div class="dg-dim">lote #${it.desfecho.lote}: ${it.desfecho.baixadas || 0}/${it.desfecho.total} baixadas${it.desfecho.parado ? ' · ⏸ fila parada' : ''}</div>` : ''}</td>
+      <td>${it.tipo === 'botao' ? `🩺 botão · <b>${dgEsc(it.codigo)}</b>` : '<span class="dg-dim">automático</span>'}</td></tr>`).join('')}</table>`;
+  } catch (e) { box.innerHTML = '<div class="dg-vazio">Erro ao carregar: ' + dgEsc(e.message) + '</div>'; }
+}
+async function abrirDiag(id) {
+  document.querySelectorAll('.dg-tab tr').forEach(tr => tr.classList.toggle('sel', tr.dataset.dgid === id));
+  const box = document.getElementById('dg-detalhe'); box.style.display = ''; box.innerHTML = '<div class="dg-vazio">Abrindo…</div>';
+  const d = await apiCall('diag-get', { id });
+  if (!d.ok || !d.item) { box.innerHTML = '<div class="dg-vazio">Não encontrei esse diagnóstico.</div>'; return; }
+  dgAtual = d.item; dgFiltro = 'tudo';
+  const it = dgAtual;
+  box.innerHTML = `<div class="dg-det"><div class="dg-side">
+      <b>${dgEsc(it.nome || '—')}</b><br>${dgEsc(it.email || '')}<br>
+      chave <b>${dgEsc(it.chave || '')}</b><br>CenaDrop <b>${dgEsc(it.versao || '?')}</b> · <b>${it.plataforma === 'vids' ? 'Google Vids' : it.plataforma === 'flow' ? 'Google Flow' : '—'}</b><br>
+      <span class="dg-dim">${dgEsc(it.navegador || '')}</span><br>
+      ${dgQuando(it.criado)} · ${it.tipo === 'botao' ? (it.n_linhas || 0) + ' linhas · <b>' + dgEsc(it.codigo) + '</b>' : 'automático (só os erros)'}
+      ${it.mensagem ? `<div class="dg-q">“${dgEsc(it.mensagem)}”</div>` : ''}
+      <div style="margin-top:10px">${(it.erros || []).map(dgTag).join('')}</div>
+      ${it.resumo ? `<div class="dg-res">🧭 <b>Resumo:</b> ${dgEsc(it.resumo)}</div>` : ''}
+      ${it.estado ? `<details class="dg-q" style="margin-top:10px"><summary style="cursor:pointer;color:#fff">📋 Estado na hora do envio</summary><div style="margin-top:6px;font:500 11px/1.6 'JetBrains Mono',monospace">${Object.keys(it.estado).sort().map(k => `<div><span style="color:#8a87a8">${dgEsc(k)}</span> ${dgEsc(typeof it.estado[k] === 'object' ? JSON.stringify(it.estado[k]) : it.estado[k])}</div>`).join('')}</div></details>` : ''}
+      ${it.tipo === 'botao' ? '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><button class="dg-btn" onclick="dgBaixar()">⬇ Baixar .txt</button><button class="dg-btn" onclick="dgCopiar(this)">⧉ Copiar</button></div>' : ''}
+    </div><div class="dg-main">${it.desfecho && it.tipo !== 'botao' ? dgDesfechoHtml(it.desfecho) : ''}${it.tipo === 'botao' ? `
+      <div id="dg-tl"></div><div id="dg-anc"></div>
+      <div class="dg-flt"><span class="dg-chip on" data-dgfil="tudo">Tudo</span><span class="dg-chip" data-dgfil="lote">Último lote</span><span class="dg-chip" data-dgfil="erro">Só erros</span><span class="dg-chip" data-dgfil="cd">CenaDrop</span><span class="dg-chip" data-dgfil="fl">Respostas do Flow/Vids</span><span class="dg-chip" data-dgfil="pg">Página</span><span class="dg-chip" data-dgfil="bg">Motor</span><span class="dg-chip" data-dgfil="tl">Log da tela</span></div>
+      <div class="dg-periodo" id="dg-periodo"></div>
+      <div class="dg-ln" id="dg-ln"></div>
+      <div class="dg-leg"><span class="dg-o-cd">■ CenaDrop</span><span class="dg-o-fl">■ resposta do Flow/Vids</span><span class="dg-o-pg">■ erro da página</span><span class="dg-o-bg">■ motor (background)</span><span class="dg-o-tl">■ log da tela</span></div>`
+      : '<div class="dg-vazio">Relatório automático: só os códigos de erro (o aluno não clicou em enviar).<br>Se precisar do log completo, peça pra ele clicar em 🩺 Diagnóstico na extensão.</div>'}
+    </div></div>`;
+  if (it.tipo === 'botao') { dgRenderTl(); dgRenderAnc(); dgRenderLinhas(); }
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function dgOrigem(l) {
+  if (l.o === 'pagina') return 'pg'; if (l.o === 'motor') return 'bg'; if (l.o === 'tela') return 'tl';
+  if (/resposta|PUBLIC_ERROR|XHR reconhecida|REQUEST_REFUSED|generate|quota/i.test(l.x)) return 'fl';
+  return 'cd';
+}
+function dgOrdenadas() { return (dgAtual && dgAtual.linhas || []).slice().sort((a, b) => (a.t || 0) - (b.t || 0)); }
+function dgLinhaTxt(l) { const d = new Date(l.t); return d.toLocaleTimeString('pt-BR') + '  [' + l.o + '] ' + l.x; }
+// 05/10/26 — o log é "as últimas 2.000 linhas": mistura lotes e recarregamentos. Divisórias deixam claro onde começa
+// cada lote, quando a extensão foi recarregada, pausas longas e a hora do envio (Rayner achou que veio "log antigo").
+const DG_LOTE = /^══ LOTE #\d+ · INÍCIO|Recebido: \d+ cenas|Enviando 1\/\d+|Iniciando lote|🚀 Iniciando/;
+const DG_RECARGA = /\] Instalado|Instalado$|extensão recarregada/;
+function dgHora(t) { return new Date(t).toLocaleTimeString('pt-BR'); }
+function dgRenderLinhas() {
+  const el = document.getElementById('dg-ln'); if (!el || !dgAtual) return;
+  document.querySelectorAll('[data-dgfil]').forEach(x => x.classList.toggle('on', x.dataset.dgfil === dgFiltro));
+  const todas = dgOrdenadas();
+  let base = todas;
+  if (dgFiltro === 'lote') {
+    let k = -1; todas.forEach((l, i) => { if (DG_LOTE.test(l.x)) k = i; });
+    base = k >= 0 ? todas.slice(Math.max(0, k - 5)) : todas;
+  }
+  const ls = base.filter(l => dgFiltro === 'tudo' || dgFiltro === 'lote' || (dgFiltro === 'erro' ? (l.n === 'erro' || /❌|PUBLIC_ERROR|falhou/.test(l.x)) : dgOrigem(l) === dgFiltro));
+  const per = document.getElementById('dg-periodo');
+  if (per) {
+    const env = new Date(dgAtual.criado).getTime();
+    per.innerHTML = todas.length
+      ? `Registro de <b>${new Date(todas[0].t).toLocaleString('pt-BR')}</b> até <b>${dgHora(todas[todas.length - 1].t)}</b> · enviado às <b>${dgHora(env)}</b>`
+        + (env - todas[todas.length - 1].t > 5 * 60000 ? ` <span class="dg-aviso">· nada aconteceu nos ${Math.round((env - todas[todas.length - 1].t) / 60000)} min antes do envio</span>` : '')
+      : '';
+  }
+  const out = []; let ant = null, loteAberto = false;
+  for (const l of ls) {
+    if (ant && l.t - ant.t > 5 * 60000) out.push(`<div class="dg-div">⏸ ${Math.round((l.t - ant.t) / 60000)} min sem atividade</div>`);
+    if (DG_RECARGA.test(l.x)) { out.push(`<div class="dg-div">── extensão recarregada · ${dgHora(l.t)} ──</div>`); loteAberto = false; }
+    else if (DG_LOTE.test(l.x) && !loteAberto) { out.push(`<div class="dg-div lote">── novo lote · ${dgHora(l.t)} ──</div>`); loteAberto = true; }
+    if (/Concluído|Não baixadas:|Parado/.test(l.x)) loteAberto = false;
+    const o = dgOrigem(l); const err = l.n === 'erro' || /❌|PUBLIC_ERROR/.test(l.x);
+    out.push(`<div class="${err ? 'err' : ''}"><span class="ts">${dgHora(l.t)}</span> <span class="dg-o-${o}">${dgEsc(l.x)}</span></div>`);
+    ant = l;
+  }
+  if (ls.length) out.push(`<div class="dg-div fim">── diagnóstico enviado · ${dgHora(new Date(dgAtual.criado).getTime())} ──</div>`);
+  el.innerHTML = out.join('') || '<div class="dg-vazio">Nada nesse filtro.</div>';
+  el.scrollTop = el.scrollHeight;
+}
+// ══ 09/10/26 — TRI-001: linha do tempo (1 quadro por lote, 1 linha por cena) e trechos preservados ══
+// Campos de cada cena (cd_diag.js): a = tentou enviar · e = enviada · e2 = reenviada · id = id do Flow (8 últimos) ·
+// p = pronta · b = baixada · f = motivo da falha · tf = hora da falha · pol = política · r = reenvios · x = falhas de envio
+const dgHM = (t) => t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+const dgMin = (a, b) => (a && b) ? Math.round((b - a) / 6000) / 10 + ' min' : '';
+function dgTotais(l) {
+  const r = { enviadas: 0, prontas: 0, baixadas: 0, falhas: 0, esperando: 0, pol: 0 };
+  Object.values(l.c || {}).forEach(c => { const env = c.e || c.e2; if (env) r.enviadas++; if (c.p) r.prontas++; if (c.b) r.baixadas++; if (c.f && !c.p && !c.b) { r.falhas++; if (c.pol) r.pol++; } if (env && !c.p && !c.b && !c.f) r.esperando++; });
+  return r;
+}
+function dgDesfechoHtml(d) {
+  if (!d || !d.total && !d.enviadas) return '';
+  return `<div class="dg-lote"><h4>Lote #${dgEsc(d.lote)} · ${dgEsc(d.plat || '')} · ${dgEsc(d.modo || '')} · ${d.total || '?'} cenas</h4>
+    <div class="dg-tot"><span>enviadas ${d.enviadas || 0}</span><span class="ok">prontas ${d.prontas || 0}</span><span class="ok">baixadas ${d.baixadas || 0}</span><span class="bad">falhas ${d.falhas || 0}</span>${d.esperando ? `<span class="wait">esperando ${d.esperando}</span>` : ''}</div>
+    <div class="dg-cfg">${d.fim ? 'terminou ' + dgHM(d.fim) + ' (' + dgEsc(d.fimMotivo || '') + ')' : 'em andamento no último relatório'}${d.parado ? ` · <span class="dg-aviso">⏸ nenhuma cena pronta desde ${dgHM(d.parado.desde)} (${d.parado.esperando} esperando)</span>` : ''}</div></div>`;
+}
+function dgRenderTl() {
+  const el = document.getElementById('dg-tl'); if (!el || !dgAtual) return;
+  const lotes = dgAtual.linha_tempo || [];
+  if (!lotes.length) { el.innerHTML = '<div class="dg-dim" style="margin-bottom:10px">Sem linha do tempo (versão do CenaDrop anterior ao TRI-001).</div>'; return; }
+  el.innerHTML = `<details class="dg-sec" open><summary>🕑 Linha do tempo · ${lotes.length} lote(s) — o mais recente aberto</summary>${lotes.slice().reverse().map((l, i) => dgLoteHtml(l, i === 0)).join('')}</details>`;
+}
+function dgLoteHtml(l, aberto) {
+  const r = dgTotais(l), cfg = l.cfg || {};
+  const mods = Object.keys(cfg.modelos || {}).map(m => `${dgEsc(m)}${cfg.modelos[m] > 1 ? ' ×' + cfg.modelos[m] : ''}`).join(', ');
+  const extras = ['videoAspect', 'imageAspect', 'duracao', 'videoModel', 'imageModel'].filter(k => cfg[k]).map(k => `${k} ${dgEsc(cfg[k])}`).join(' · ');
+  const stalls = (l.ritmo || []).filter(x => x.a === 'parou');
+  const naParada = (t) => t && stalls.some(sx => { const fim = (l.ritmo.find(v => v.a === 'voltou' && v.desde === sx.desde) || {}).t || l.fim || Infinity; return t >= sx.desde && t <= fim; });
+  const evts = [...(l.ritmo || []).map(x => ({ t: x.t, h: x.a === 'parou' ? `<span class="r">⏸ nenhuma cena pronta desde ${dgHM(x.desde)} · ${x.esperando} esperando</span>` : `<span class="r">▶ voltou a sair cena (parado ${x.min} min, desde ${dgHM(x.desde)})</span>` })),
+    ...(l.acoes || []).map(x => ({ t: x.t, h: `<span class="a">👤 ${dgEsc(x.a)}</span>` })),
+    ...Object.keys(l.prim || {}).map(k => ({ t: l.prim[k].t, h: `❗ 1º <b>${dgEsc(k)}</b>${l.prim[k].c ? ' (cena ' + dgEsc(l.prim[k].c) + ')' : ''}` }))].sort((a, b) => a.t - b.t);
+  const cenas = Object.keys(l.c || {}).sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0) || a.localeCompare(b));
+  const linha = (k) => { const c = l.c[k]; const env = c.e2 || c.e;
+    const sit = c.b ? '✅ baixada' : c.p ? '🟢 pronta' : c.f ? (c.pol ? '🚫 ' : '❌ ') + dgEsc(c.f) : env ? '⏳ esperando o Google' : c.a ? '⚠️ não saiu' : '';
+    const cls = c.f && !c.b && !c.p ? 'bad' : (env && !c.p && !c.b && !c.f ? 'wait' : '');
+    return `<tr class="${cls}${naParada(env) ? ' stall' : ''}"><td>${dgEsc(k)}</td><td>${dgHM(c.a)}</td><td>${dgHM(c.e)}${c.e2 ? ' <span class="dg-dim2">↻' + dgHM(c.e2) + '</span>' : ''}</td><td class="dg-dim2">${dgEsc(c.id || '')}</td><td>${dgHM(c.p)} <span class="dg-dim2">${dgMin(env, c.p)}</span></td><td>${dgHM(c.b)}</td><td>${c.r ? '↻' + c.r : ''}${c.x ? ' ✖' + c.x : ''}</td><td class="${c.f && !c.b ? 'm' : ''}">${sit}${c.fAnt ? ' <span class="dg-dim2">(antes: ' + dgEsc(c.fAnt) + ')</span>' : ''}${c.fb ? ' <span class="dg-dim2">· ' + dgEsc(c.fb) + '</span>' : ''}</td></tr>`; };
+  return `<details class="dg-lote" ${aberto ? 'open' : ''}><summary><h4 style="display:inline">Lote #${l.id} · ${dgEsc(l.plat)} · ${dgEsc(l.modo)} · ${l.total || '?'} cenas${l.implicito ? ' <span class="dg-dim2">(sem início registrado)</span>' : ''}${l.retomada ? ' <span class="dg-dim2">(retomada)</span>' : ''}</h4></summary>
+    <div class="dg-cfg">${new Date(l.ini).toLocaleString('pt-BR')} → ${l.fim ? dgHM(l.fim) + ' · <b>' + dgEsc(l.fimMotivo) + '</b>' : '<b>sem fim registrado</b> (rodando na hora do envio, ou a extensão parou)'} · v${dgEsc(l.versao)} · ${dgEsc(l.nav || '')}<br>
+      personagens: ${dgEsc((cfg.personagens || []).join(', ') || 'nenhum')}${cfg.baseFixa ? ' · base fixa ' + dgEsc(cfg.baseFixa) : ''}${cfg.paralelo ? ' · ' + dgEsc(cfg.paralelo) + ' ao mesmo tempo' : ''}${mods ? '<br>modelo: ' + mods : ''}${extras ? '<br>' + extras : ''}</div>
+    <div class="dg-tot"><span>enviadas ${r.enviadas}/${l.total || '?'}</span><span class="ok">prontas ${r.prontas}</span><span class="ok">baixadas ${r.baixadas}</span><span class="bad">falhas ${r.falhas}${r.pol ? ' (' + r.pol + ' política)' : ''}</span>${r.esperando ? `<span class="wait">esperando ${r.esperando}</span>` : ''}</div>
+    ${evts.length ? `<div class="dg-evt">${evts.map(x => `<div>${dgHM(x.t)} ${x.h}</div>`).join('')}</div>` : ''}
+    <div style="margin:4px 0"><button class="dg-sop" onclick="const L=this.closest('.dg-lote');L.classList.toggle('soprob');this.textContent=L.classList.contains('soprob')?'mostrar todas as cenas':'só problemas (falha · esperando · durante parada)'">só problemas (falha · esperando · durante parada)</button></div>
+    <div class="dg-cenas"><table><tr class="hd"><th>cena</th><th>tentou</th><th>enviada</th><th>id</th><th>pronta (espera)</th><th>baixada</th><th>↻/✖</th><th>situação</th></tr>${cenas.map(linha).join('')}</table></div></details>`;
+}
+function dgRenderAnc() {
+  const el = document.getElementById('dg-anc'); if (!el || !dgAtual) return;
+  const an = dgAtual.ancoras || [];
+  if (!an.length) { el.innerHTML = ''; return; }
+  const ic = { inicio: '🚩', erro: '❗', ritmo: '⏸' };
+  el.innerHTML = `<details class="dg-sec"><summary>📌 Trechos preservados · ${an.length} (começo de cada lote, 1º erro de cada tipo, mudança de ritmo — não saem quando o log anda)</summary>${an.slice().sort((a, b) => a.t - b.t).map(a => `
+    <details class="dg-anc"><summary>${ic[a.tipo] || '•'} ${dgHM(a.t)} · ${dgEsc(a.titulo)} <span class="dg-dim2">· ${a.linhas.length} linhas</span></summary>
+      <div class="dg-ln">${a.linhas.slice().sort((x, y) => x.t - y.t).map(l => { const err = l.n === 'erro' || /❌|PUBLIC_ERROR/.test(l.x); return `<div class="${err ? 'err' : ''}"><span class="ts">${dgHora(l.t)}</span> <span class="dg-o-${dgOrigem(l)}">${dgEsc(l.x)}</span></div>`; }).join('')}</div></details>`).join('')}</details>`;
+}
+function dgTlTxt(it) {
+  const out = [];
+  (it.linha_tempo || []).forEach(l => {
+    const r = dgTotais(l);
+    out.push(`== LOTE #${l.id} · ${l.plat} · ${l.modo} · ${l.total || '?'} cenas · ${new Date(l.ini).toLocaleString('pt-BR')} → ${l.fim ? dgHM(l.fim) + ' (' + l.fimMotivo + ')' : 'sem fim'} · enviadas ${r.enviadas} · prontas ${r.prontas} · baixadas ${r.baixadas} · falhas ${r.falhas}`);
+    out.push('   config: ' + JSON.stringify(l.cfg || {}));
+    (l.ritmo || []).forEach(x => out.push(`   ${dgHM(x.t)} ritmo: ${x.a} (desde ${dgHM(x.desde)}${x.esperando ? ', ' + x.esperando + ' esperando' : ''})`));
+    (l.acoes || []).forEach(x => out.push(`   ${dgHM(x.t)} ação: ${x.a}`));
+    Object.keys(l.c || {}).sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0)).forEach(k => { const c = l.c[k];
+      out.push(`   cena ${k}\ttentou ${dgHM(c.a) || '-'}\tenviada ${dgHM(c.e2 || c.e) || '-'}\tid ${c.id || '-'}\tpronta ${dgHM(c.p) || '-'}\tbaixada ${dgHM(c.b) || '-'}${c.r ? '\treenvios ' + c.r : ''}${c.f ? '\tfalha: ' + c.f : ''}`); });
+  });
+  (it.ancoras || []).forEach(a => { out.push(`== TRECHO PRESERVADO · ${a.titulo}`); a.linhas.slice().sort((x, y) => x.t - y.t).forEach(l => out.push('   ' + dgLinhaTxt(l))); });
+  return out.length ? out.join('\n') + '\n\n== LOG DETALHADO\n' : '';
+}
+function dgBaixar() {
+  if (!dgAtual) return; const it = dgAtual;
+  const cab = `Diagnóstico ${it.codigo} · ${it.nome || ''} <${it.email || ''}> · chave ${it.chave} · CenaDrop ${it.versao} · ${it.plataforma}\n${it.navegador || ''}\nMensagem: ${it.mensagem || '—'}\nResumo: ${it.resumo || '—'}\n\n`;
+  const blob = new Blob([cab + dgTlTxt(it) + dgOrdenadas().map(dgLinhaTxt).join('\n')], { type: 'text/plain' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `diagnostico-${it.codigo}.txt`; a.click();
+}
+async function dgCopiar(b) {
+  if (!dgAtual) return;
+  try { await navigator.clipboard.writeText(dgOrdenadas().map(dgLinhaTxt).join('\n')); b.textContent = '✓ Copiado'; setTimeout(() => b.textContent = '⧉ Copiar', 1600); } catch (e) {}
 }
 
 function switchSection(prod, sec) {
@@ -5475,8 +6006,22 @@ async function resendNexusEmail(key, email) {
 // ── CADERNO DO SEU ZÉ (canal Ori) ─────────────
 // O admin só lê o banco do app (action caderno-dados) e faz as contas aqui.
 // Cada linha de `acessos` é um e-mail × produto: caderno-ze | pacote-devoto | presente:<transação>.
-const CZ_PRECO = { caderno: 19.9, pacote: 9.9, presente: 9.9 };
-const CZ_NOME  = { caderno: 'Caderno', pacote: 'Pacote do Devoto', presente: 'Presente', ganhou: 'Ganhou de presente' };
+// Escada (22/10/26): caderno avulso R$19,90 · Mapa do Orixá R$29,90 (mapa-oracoes, descontinuado, R$37, conta como Mapa)
+// · Coleção R$47 · extras: Pacote do Devoto R$9,90, Presente R$9,90, Mapa de presente R$14,90 (bump).
+const CZ_PRECO = { caderno: 19.9, pacote: 9.9, presente: 9.9, colecao: 47, mapa: 29.9, mapapresente: 14.9 };
+const CZ_PRINCIPAL = new Set(['caderno', 'colecao', 'mapa']);           // o que conta como "compra" no funil
+// Contas de teste (Rayner 22-23/10/26): nunca entram nos números, nem com "incluir testes" —
+// revisor@, @exemplo.com e as contas do próprio Rayner (rn.smidia e eng.rayner, com ou sem +apelido).
+const CZ_TESTE = /^revisor@oriforcadosorixas\.com\.br$|@exemplo\.com$|^(rn\.smidia|eng\.rayner)(\+[^@]*)?@gmail\.com$/i;
+const CZ_ORIXA = { ze: 'Seu Zé', iansa: 'Iansã', oxum: 'Oxum', obaluae: 'Obaluaê', iemanja: 'Iemanjá', colecao: 'Coleção', mapa: 'Mapa' };
+const czSlug = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '').replace(/^ze(pilintra)?$/, 'ze');
+// 22/10/26: migração dos links do canal Ori — cada vídeo passa a ir pro caderno do SEU orixá (+ raiz /?v= e /colecao?v=).
+// Antes dessa data quase tudo apontava pro Seu Zé: os números de antes e depois NÃO são comparáveis.
+const CZ_CORTE = new Date('2026-10-22T00:00:00-03:00').getTime();
+const CZ_CORTE_TXT = '22/10/2026';
+let czMig = null;          // null = usa o período de cima · 'antes' · 'depois'
+let czSemRajada = true;    // esconde rajadas de teste (3+ vídeos diferentes no mesmo minuto = robô/conferência de links)
+const CZ_NOME  = { caderno: 'Caderno', pacote: 'Pacote do Devoto', presente: 'Presente', ganhou: 'Ganhou de presente', colecao: 'Coleção', mapa: 'Mapa do Orixá', mapapresente: 'Mapa de presente', gratis: 'Oração grátis' };
 const CZ_ESTORNO = /REFUND|CHARGEBACK|CANCEL|PROTEST|DISPUTE/i;
 const CZ_DIA = 86400000;
 let czDados = null, czDias = 30, _chartCzDias = null, _chartCzProd = null;
@@ -5520,24 +6065,31 @@ function czPreparar(d) {
     const tx = txs.find(t => /APPROVED|COMPLETE/i.test(t.evento || '') || t.status === 'aprovada') || txs[0] || null;
     const id = (tx && tx.id) || '';
     let tipo = String(a.produto || '');
-    tipo = tipo.startsWith('presente') ? 'presente' : tipo === 'pacote-devoto' ? 'pacote' : tipo === 'caderno-ze' ? 'caderno' : 'outro';
+    // caderno-<slug> (ze, iansa, oxum…) · pacote-devoto/pacote-<slug> · colecao · gratis/gratis-<slug> (isca, não é venda)
+    const cadernoSlug = tipo === 'pacote-devoto' || tipo === 'gratis' ? 'ze'
+      : (tipo.match(/^(?:caderno|pacote|gratis)-([a-z]+)$/) || [])[1] || (tipo === 'colecao' ? 'colecao' : '');
+    const prod = tipo;
+    tipo = prod.startsWith('mapa-presente') ? 'mapapresente' : prod.startsWith('mapa-') ? 'mapa'
+         : prod.startsWith('presente') ? 'presente' : prod.startsWith('pacote-') ? 'pacote' : prod.startsWith('caderno-') ? 'caderno'
+         : prod === 'colecao' ? 'colecao' : prod.startsWith('gratis') ? 'gratis' : 'outro';
+    const preco = prod === 'mapa-oracoes' ? 37 : (CZ_PRECO[tipo] || 0);
     if (tipo === 'caderno' && id && txPresentes.has(id)) tipo = 'ganhou';
     const txEstorno = txs.find(t => CZ_ESTORNO.test(t.evento || '') || /reembols|estorn|cancel|chargeback/i.test(t.status || ''));
     const est = (id && estornos[id]) || (txEstorno ? { em: txEstorno.em, evento: txEstorno.evento } : null)
              || (a.status && a.status !== 'ativo' ? { em: a.atualizado_em, evento: a.status } : null);
     return {
-      ...a, tipo, transacao: id, video: czVideo(a.origem),
+      ...a, tipo, preco, teste: CZ_TESTE.test(a.email || ''), caderno: tipo === 'mapa' || tipo === 'mapapresente' ? 'mapa' : cadernoSlug, transacao: id, video: czVideo(a.origem),
       origem: !id ? 'manual' : /^HP\d{6,}/.test(id) ? 'real' : 'teste',
       quando: (tx && tx.em) || a.criado_em,
       estorno: est, aparelhos: Array.isArray(a.sessoes) ? a.sessoes.length : 0,
     };
   });
-  return { linhas, eventos: d.eventos || [], visitas: d.visitas || [] };
+  return { linhas, eventos: d.eventos || [], visitas: d.visitas || [], mapaResultados: d.mapa_resultados || [], mapaTrava: d.mapa_trava || [] };
 }
 
 function czVisiveis() {
   const testes = document.getElementById('cz-testes')?.checked;
-  return czDados.linhas.filter(l => testes || l.origem === 'real');
+  return czDados.linhas.filter(l => !l.teste && (testes || l.origem === 'real'));
 }
 
 function czNoPeriodo(l) {
@@ -5557,10 +6109,11 @@ function renderCaderno() {
 
   // Vendas e receita (receita só do que não foi estornado)
   const cadernos = per.filter(l => l.tipo === 'caderno');
-  const estornados = per.filter(l => l.estorno && CZ_PRECO[l.tipo]);
-  const receita = per.filter(l => CZ_PRECO[l.tipo] && !l.estorno).reduce((s, l) => s + CZ_PRECO[l.tipo], 0);
-  _setTxt('cz-vendas', cadernos.length);
-  _setTxt('cz-vendas-sub', `${per.filter(l => l.tipo === 'pacote').length} pacotes · ${per.filter(l => l.tipo === 'presente').length} presentes no período`);
+  const estornados = per.filter(l => l.estorno && l.preco);
+  const receita = per.filter(l => l.preco && !l.estorno).reduce((s, l) => s + l.preco, 0);
+  const colecoes = per.filter(l => l.tipo === 'colecao'), mapas = per.filter(l => l.tipo === 'mapa');
+  _setTxt('cz-vendas', cadernos.length + colecoes.length + mapas.length);
+  _setTxt('cz-vendas-sub', `${cadernos.length} cadernos · ${mapas.length} Mapas · ${colecoes.length} Coleções · ${per.filter(l => l.tipo === 'pacote').length} pacotes · ${per.filter(l => l.tipo === 'presente' || l.tipo === 'mapapresente').length} presentes`);
   _setTxt('cz-receita', czBRL(receita));
 
   // Order bumps: dos que compraram o Caderno no período, quantos levaram cada bump
@@ -5582,7 +6135,7 @@ function renderCaderno() {
   const diasAte = estornados.map(l => l.estorno.em ? (new Date(l.estorno.em) - new Date(l.quando)) / CZ_DIA : null).filter(x => x !== null);
   _setTxt('cz-reembolsos', estornados.length);
   _setTxt('cz-reembolsos-sub', estornados.length
-    ? `${czPct(estornados.length, per.filter(l => CZ_PRECO[l.tipo]).length)} das vendas · média ${(diasAte.reduce((a, b) => a + b, 0) / (diasAte.length || 1)).toFixed(1).replace('.', ',')} dias após a compra`
+    ? `${czPct(estornados.length, per.filter(l => l.preco).length)} das vendas · média ${(diasAte.reduce((a, b) => a + b, 0) / (diasAte.length || 1)).toFixed(1).replace('.', ',')} dias após a compra`
     : 'nenhum no período');
 
   _setTxt('cnt-cz-compradores', Object.keys(porEmail).length);
@@ -5595,12 +6148,13 @@ function renderCaderno() {
   renderCadernoPresentes();
   renderCadernoEventos();
   renderCadernoVideos();
+  renderCadernoFunil();
 }
 
 // Alertas olham a base inteira (não o período): é o que pede ação agora.
 function czAlertas(todas) {
   const itens = [];
-  const nuncaEntrou = todas.filter(l => l.tipo === 'caderno' && !l.estorno && !l.primeiro_acesso && czDiasDesde(l.quando) >= 1);
+  const nuncaEntrou = todas.filter(l => CZ_PRINCIPAL.has(l.tipo) && !l.estorno && !l.primeiro_acesso && czDiasDesde(l.quando) >= 1);
   if (nuncaEntrou.length) itens.push(`${nuncaEntrou.length} comprador(es) pagaram há mais de 1 dia e nunca abriram o Caderno — risco de reembolso ou e-mail de acesso que não chegou.`);
   const pendentes = todas.filter(l => l.tipo === 'presente' && !l.estorno && !l.presente_para && czDiasDesde(l.quando) >= 2);
   if (pendentes.length) itens.push(`${pendentes.length} presente(s) pago(s) há mais de 2 dias sem o e-mail de quem vai ganhar.`);
@@ -5621,14 +6175,15 @@ function czAviso(nivel, icone, titulo, itens) {
 function czGraficos(per) {
   if (typeof Chart === 'undefined') return;
   const muted = _cssVar('--muted') || '#999', grid = _cssVar('--border') || '#eee';
-  const vendas = per.filter(l => CZ_PRECO[l.tipo]);
+  const vendas = per.filter(l => l.preco);
   const ini = new Date(); ini.setHours(0, 0, 0, 0);
   const primeiro = vendas.reduce((m, l) => Math.min(m, new Date(l.quando).getTime()), ini.getTime());
   const dias = czDias ? Math.max(czDias, 1) : Math.min(Math.ceil((ini.getTime() - primeiro) / CZ_DIA) + 1, 365);
   const chaves = [], rot = [];
   for (let i = dias - 1; i >= 0; i--) { const d = new Date(ini.getTime() - i * CZ_DIA); chaves.push(d.toDateString()); rot.push(d.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' })); }
-  const cores = { caderno:'#d6324f', pacote:(_cssVar('--yellow') || '#ff9f43'), presente:(_cssVar('--accent') || '#7c3aed') };
-  const series = ['caderno', 'pacote', 'presente'].map(tipo => ({
+  const cores = { caderno:'#d6324f', colecao:'#14b8a6', mapa:'#0ea5e9', mapapresente:'#38bdf8', pacote:(_cssVar('--yellow') || '#ff9f43'), presente:(_cssVar('--accent') || '#7c3aed') };
+  const TIPOS = ['caderno', 'colecao', 'mapa', 'mapapresente', 'pacote', 'presente'];
+  const series = TIPOS.filter(t => vendas.some(l => l.tipo === t) || t === 'caderno').map(tipo => ({
     label: CZ_NOME[tipo], backgroundColor: cores[tipo], borderRadius: 4,
     data: chaves.map(k => vendas.filter(l => l.tipo === tipo && new Date(l.quando).toDateString() === k).length),
   }));
@@ -5639,7 +6194,7 @@ function czGraficos(per) {
         scales:{ x:{ stacked:true, grid:{ display:false }, ticks:{ color:muted, font:{size:11} } }, y:{ stacked:true, grid:{ color:grid }, ticks:{ color:muted, precision:0 }, beginAtZero:true } } } });
     _setTxt('cz-chart-sub', `${vendas.length} vendas · ${dias} ${dias === 1 ? 'dia' : 'dias'}`);
   }
-  const rec = ['caderno', 'pacote', 'presente'].map(t => ({ t, v: vendas.filter(l => l.tipo === t && !l.estorno).length * CZ_PRECO[t] })).filter(x => x.v > 0);
+  const rec = TIPOS.map(t => ({ t, v: vendas.filter(l => l.tipo === t && !l.estorno).reduce((s, l) => s + l.preco, 0) })).filter(x => x.v > 0);
   const c2 = document.getElementById('chart-cz-produtos');
   if (c2) { if (_chartCzProd) _chartCzProd.destroy();
     _chartCzProd = new Chart(c2, { type:'doughnut', data:{ labels: rec.map(x => `${CZ_NOME[x.t]} · ${czBRL(x.v)}`), datasets:[{ data: rec.map(x => x.v), backgroundColor: rec.map(x => cores[x.t]), borderWidth:0 }] },
@@ -5655,7 +6210,7 @@ function renderCadernoCompradores() {
   const grupos = {};
   czVisiveis().forEach(l => { (grupos[l.email] = grupos[l.email] || []).push(l); });
   let lista = Object.entries(grupos).map(([email, ls]) => {
-    const cad = ls.find(l => l.tipo === 'caderno' || l.tipo === 'ganhou') || ls[0];
+    const cad = ls.find(l => CZ_PRINCIPAL.has(l.tipo) || l.tipo === 'ganhou') || ls[0];
     return { email, ls, cad, nome: ls.map(l => l.nome).find(Boolean) || '', tel: ls.map(l => l.telefone).find(Boolean) || '',
       quando: ls.reduce((m, l) => (!m || l.quando < m ? l.quando : m), null), estorno: ls.some(l => l.estorno) };
   }).sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
@@ -5673,7 +6228,7 @@ function renderCadernoCompradores() {
     const entrou = !c || (c.tipo !== 'caderno' && c.tipo !== 'ganhou') ? '<span class="cz-mini">—</span>'
       : c.primeiro_acesso ? `<span class="cz-ok">Sim</span><div class="cz-mini">${czDataHora(c.primeiro_acesso)}</div>`
       : `<span class="cz-nao">Ainda não</span><div class="cz-mini">${czDiasDesde(c.quando) ?? 0}d desde a compra</div>`;
-    const avisos = c && (c.tipo === 'caderno' || c.tipo === 'ganhou')
+    const avisos = c && (CZ_PRINCIPAL.has(c.tipo) || c.tipo === 'ganhou')
       ? (c.sem_lembretes ? '<span class="cz-mini">desligou</span>' : `<span class="cz-mini">${(c.lembretes || []).length} recebido(s)</span>`) : '<span class="cz-mini">—</span>';
     const status = g.estorno ? '<span class="badge inactive">Reembolsado</span>' : '<span class="badge active">Ativo</span>';
     return `<tr>
@@ -5726,69 +6281,190 @@ function renderCadernoEventos() {
 // "ze01__gratis-app" → "ze01": o vídeo é sempre a 1ª parte da origem (ver lib/origem.ts no app do Caderno).
 function czVideo(origem) {
   const v = String(origem || '').split('__')[0].replace(/[^a-zA-Z0-9_-]/g, '');
-  return v && v !== 'pagina-de-vendas' && v !== 'gratis-app' && !/^email-|^presentes-app/.test(v) ? v : null;
+  // HOTMART_PRODUCT_PAGE etc. = marca que a própria Hotmart põe (compra pela página do produto lá) — não é vídeo
+  return v && v !== 'pagina-de-vendas' && v !== 'gratis-app' && !/^email-|^presentes-app|^HOTMART_/i.test(v) ? v : null;
+}
+
+function czMigracao(m) { czMig = czMig === m ? null : m; renderCadernoVideos(); }
+function czRajadaToggle(el) { czSemRajada = el.checked; renderCadernoVideos(); }
+
+// Minutos com 3+ vídeos diferentes = alguém conferindo os links em lote (ex.: 22/10 17h29-17h55, 524 visitas) — não é gente.
+function czRajadas(visitas) {
+  const porMin = {};
+  visitas.forEach(x => { const k = String(x.criado_em).slice(0, 16); (porMin[k] = porMin[k] || new Set()).add(x.video || 'direto'); });
+  return new Set(Object.keys(porMin).filter(k => porMin[k].size >= 3));
 }
 
 async function renderCadernoVideos() {
   const tb = document.getElementById('cz-videos-tbody');
   if (!czDados) return;
-  const dentro = t => { if (!czDias) return true; const ms = new Date(t).getTime();
-    if (czDias === 1) { const h = new Date(); h.setHours(0,0,0,0); return ms >= h.getTime(); } return ms >= Date.now() - czDias * CZ_DIA; };
+  document.querySelectorAll('#cz-mig .btn-sm').forEach(b => b.classList.toggle('on', b.dataset.mig === czMig));
+  const chk = document.getElementById('cz-sem-rajada'); if (chk) chk.checked = czSemRajada;
+  const dentro = t => {
+    const ms = new Date(t).getTime();
+    if (czMig === 'antes') return ms < CZ_CORTE;
+    if (czMig === 'depois') return ms >= CZ_CORTE;
+    if (!czDias) return true;
+    if (czDias === 1) { const h = new Date(); h.setHours(0,0,0,0); return ms >= h.getTime(); } return ms >= Date.now() - czDias * CZ_DIA;
+  };
+  const visitas = czDados.visitas || [];
+  const rajada = czSemRajada ? czRajadas(visitas) : new Set();
+  let descartadas = 0;
   const porVideo = {};
-  const linha = v => (porVideo[v] = porVideo[v] || { visitas: 0, leads: 0, vendas: 0, receita: 0 });
-  (czDados.visitas || []).filter(x => dentro(x.criado_em)).forEach(x => { linha(x.video || 'direto').visitas++; });
-  // cadastros grátis (não passam pelo filtro de "compra real": não têm transação da Hotmart)
-  czDados.linhas.filter(l => l.produto === 'gratis' && dentro(l.criado_em)).forEach(l => { linha(l.video || 'direto').leads++; });
-  // vendas reais do Caderno no período; a receita soma os extras do mesmo comprador
-  const reais = czDados.linhas.filter(l => l.origem === 'real' && !l.estorno);
-  reais.filter(l => l.tipo === 'caderno' && dentro(l.quando)).forEach(l => {
-    const r = linha(l.video || 'direto'); r.vendas++;
-    r.receita += reais.filter(x => x.email === l.email && CZ_PRECO[x.tipo] && Math.abs(new Date(x.quando) - new Date(l.quando)) < CZ_DIA).reduce((s, x) => s + CZ_PRECO[x.tipo], 0);
+  const linha = v => (porVideo[v] = porVideo[v] || { visitas: 0, leads: 0, vendas: 0, receita: 0, cadernos: new Set() });
+  visitas.filter(x => dentro(x.criado_em)).forEach(x => {
+    if (rajada.has(String(x.criado_em).slice(0, 16))) { descartadas++; return; }
+    linha(x.video || 'direto').visitas++;
+  });
+  // cadastros grátis de QUALQUER caderno (gratis = Seu Zé, gratis-<slug> = os outros) — não são venda
+  czDados.linhas.filter(l => l.tipo === 'gratis' && !l.teste && dentro(l.criado_em)).forEach(l => {
+    const r = linha(l.video || 'direto'); r.leads++; if (l.caderno) r.cadernos.add(l.caderno);
+  });
+  // vendas reais: caderno de qualquer orixá + Coleção; a receita soma os extras do mesmo comprador
+  czDados.linhas.filter(l => l.origem === 'real' && !l.teste && l.estorno && CZ_PRINCIPAL.has(l.tipo) && dentro(l.quando))
+    .forEach(l => { linha(l.video || 'direto').reembolsos = (linha(l.video || 'direto').reembolsos || 0) + 1; });
+  const reais = czDados.linhas.filter(l => l.origem === 'real' && !l.estorno && !l.teste);
+  reais.filter(l => CZ_PRINCIPAL.has(l.tipo) && dentro(l.quando)).forEach(l => {
+    const r = linha(l.video || 'direto'); r.vendas++; if (l.caderno) r.cadernos.add(l.caderno);
+    r.receita += reais.filter(x => x.email === l.email && x.preco && Math.abs(new Date(x.quando) - new Date(l.quando)) < CZ_DIA).reduce((s, x) => s + x.preco, 0);
   });
   const lista = Object.entries(porVideo).map(([video, r]) => ({ video, ...r }))
     .sort((a, b) => (a.video === 'direto') - (b.video === 'direto') || b.vendas - a.vendas || b.leads - a.leads || b.visitas - a.visitas);
   const deVideo = lista.filter(r => r.video !== 'direto');
   const soma = k => deVideo.reduce((s, r) => s + r[k], 0), tot = k => lista.reduce((s, r) => s + r[k], 0);
-  _setTxt('cz-v-visitas', soma('visitas')); _setTxt('cz-v-visitas-sub', `de ${tot('visitas')} visitas no total`);
-  _setTxt('cz-v-leads', soma('leads'));     _setTxt('cz-v-leads-sub', `de ${tot('leads')} cadastros no total`);
+  const recorte = czMig === 'antes' ? ` · antes de ${CZ_CORTE_TXT}` : czMig === 'depois' ? ` · desde ${CZ_CORTE_TXT}` : '';
+  _setTxt('cz-v-visitas', soma('visitas')); _setTxt('cz-v-visitas-sub', `de ${tot('visitas')} visitas no total${recorte}${descartadas ? ` · ${descartadas} de teste fora` : ''}`);
+  _setTxt('cz-v-leads', soma('leads'));     _setTxt('cz-v-leads-sub', `de ${tot('leads')} cadastros no total${recorte}`);
   _setTxt('cz-v-vendas', soma('vendas'));   _setTxt('cz-v-vendas-sub', `${czBRL(soma('receita'))} · de ${tot('vendas')} vendas no total`);
   _setTxt('cnt-cz-videos', deVideo.length);
   if (!lista.length) {
     _setTxt('cz-v-top', '—');
-    tb.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">🎬</div><p>Nenhuma visita, cadastro ou venda no período.<br>Coloque <code>?v=ID-do-vídeo</code> nos links dos vídeos (veja abaixo).</p></div></td></tr>`;
+    tb.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="icon">🎬</div><p>Nenhuma visita, cadastro ou venda no período.<br>Coloque <code>?v=ID-do-vídeo</code> nos links dos vídeos (veja abaixo).</p></div></td></tr>`;
     return;
   }
   const titulos = await Promise.all(lista.map(r => r.video === 'direto' ? null : resolveYtTitle(r.video)));
   const top = deVideo.find(r => r.vendas > 0);
   _setTxt('cz-v-top', top ? (titulos[lista.indexOf(top)] || top.video) : '—');
+  const NOME_CAD = { ze: 'Zé', iansa: 'Iansã', oxum: 'Oxum', iemanja: 'Iemanjá', obaluae: 'Obaluaê', colecao: 'Coleção' };
   tb.innerHTML = lista.map((r, i) => {
     const nome = r.video === 'direto'
       ? '🔗 Sem vídeo (link sem <code>?v=</code>, busca ou direto)'
       : titulos[i] ? `🎬 <strong>${czEsc(titulos[i])}</strong> <span style="color:var(--muted);font-size:11px;font-family:'JetBrains Mono',monospace">${czEsc(r.video)}</span>`
       : `🎬 <span style="font-family:'JetBrains Mono',monospace">${czEsc(r.video)}</span>`;
     const conv = r.visitas ? (r.vendas / r.visitas * 100).toFixed(1).replace('.', ',') + '%' : '—';
+    const convLead = r.leads ? Math.round(r.vendas / r.leads * 100) + '%' : '—';
+    const cads = [...r.cadernos].map(c => NOME_CAD[c] || c).join(' · ') || '<span style="color:var(--muted)">—</span>';
     return `<tr${r.video === 'direto' ? ' style="opacity:.75"' : ''}>
       <td>${nome}</td>
+      <td style="font-size:12px">${cads}</td>
       <td style="text-align:right;font-family:'JetBrains Mono',monospace">${r.visitas}</td>
       <td style="text-align:right;font-family:'JetBrains Mono',monospace">${r.leads}</td>
       <td style="text-align:right;font-weight:700;font-family:'JetBrains Mono',monospace">${r.vendas}</td>
+      <td style="text-align:right;font-family:'JetBrains Mono',monospace;color:${r.reembolsos ? 'var(--red)' : 'var(--muted)'}">${r.reembolsos || 0}</td>
       <td style="text-align:right">${czBRL(r.receita)}</td>
+      <td style="text-align:right;color:var(--muted)">${convLead}</td>
       <td style="text-align:right;color:var(--muted)">${conv}</td>
     </tr>`;
   }).join('');
 }
 
+// ── FUNIL & ORIXÁS (22/10/26) — só leitura; usa o período de cima e esconde rajadas de teste e contas de teste.
+function renderCadernoFunil() {
+  const box = document.getElementById('cz-funil');
+  if (!box || !czDados) return;
+  const dentro = t => {
+    if (!czDias) return true;
+    const ms = new Date(t).getTime();
+    if (czDias === 1) { const h = new Date(); h.setHours(0, 0, 0, 0); return ms >= h.getTime(); }
+    return ms >= Date.now() - czDias * CZ_DIA;
+  };
+  const rajada = czSemRajada ? czRajadas(czDados.visitas || []) : new Set();
+  const vis = (czDados.visitas || []).filter(v => dentro(v.criado_em) && !rajada.has(String(v.criado_em).slice(0, 16)));
+  const pg = {}; vis.forEach(v => { pg[v.pagina] = (pg[v.pagina] || 0) + 1; });
+  const base = czDados.linhas.filter(l => !l.teste);
+  const leads = base.filter(l => l.tipo === 'gratis');
+  const leadsPer = leads.filter(l => dentro(l.criado_em));
+  const pagas = base.filter(l => l.origem === 'real' && l.preco);
+  const compras = pagas.filter(l => CZ_PRINCIPAL.has(l.tipo) && dentro(l.quando));
+  const reemb = compras.filter(l => l.estorno);
+  const emailsLead = new Set(leadsPer.map(l => l.email));
+  const compradores = new Set(pagas.filter(l => CZ_PRINCIPAL.has(l.tipo) && !l.estorno).map(l => l.email));
+  const fat = pagas.filter(l => dentro(l.quando) && !l.estorno).reduce((s, l) => s + l.preco, 0);
+  const n = x => Number(x || 0).toLocaleString('pt-BR');
+  const etapa = (r, num, d, c) => `<div class="cz-f-etapa"><div class="r">${r}</div><div class="n">${num}</div>${d ? `<div class="d">${d}</div>` : ''}${c ? `<span class="c">${c}</span>` : ''}</div>`;
+  _setTxt('cz-f-sub', `· ${czDias ? (czDias === 1 ? 'hoje' : czDias + ' dias') : 'tudo'}${rajada.size ? ' · rajadas de teste fora' : ''}`);
+  box.innerHTML =
+    etapa('Visitas', n(vis.length), `raiz ${n(pg.vitrine)} · grátis ${n(pg.gratis)} · vendas ${n(pg.vendas)} · mapa ${n(pg.mapa)} · resultado ${n(pg['mapa-resultado'])}`) +
+    etapa('Cadastros grátis', n(leadsPer.length), `${n(emailsLead.size)} pessoas (o mesmo e-mail acumula Orixás)`, pg.gratis ? czPct(emailsLead.size, pg.gratis) + ' das visitas à pág. grátis' : '') +
+    etapa('Compras', n(compras.length), `cadernos ${compras.filter(l => l.tipo === 'caderno').length} · Mapas ${compras.filter(l => l.tipo === 'mapa').length} · Coleções ${compras.filter(l => l.tipo === 'colecao').length}`,
+      emailsLead.size ? czPct([...emailsLead].filter(e => compradores.has(e)).length, emailsLead.size) + ' dos cadastrados compraram' : '') +
+    etapa('Reembolsos', n(reemb.length), reemb.length ? 'estorno/chargeback/cancelamento' : 'nenhum no período', compras.length ? czPct(reemb.length, compras.length) + ' das compras' : '') +
+    etapa('Faturamento', czBRL(fat), 'preço de tabela, sem taxa Hotmart; inclui extras', '');
+
+  // c) por Orixá
+  const slugs = ['ze', 'iansa', 'oxum', 'obaluae', 'iemanja'];
+  const mt = (czDados.mapaTrava || []).filter(x => dentro(x.criado_em)), mr = (czDados.mapaResultados || []).filter(x => dentro(x.criado_em));
+  [...mt, ...mr].forEach(x => { const s = czSlug(x.principal); if (s && !slugs.includes(s)) slugs.push(s); });
+  const cnt = (arr, f) => arr.filter(f).length;
+  document.getElementById('cz-f-orixa').innerHTML = slugs.map(s => `<tr>
+      <td>${czEsc(CZ_ORIXA[s] || s)}</td>
+      <td style="text-align:right">${cnt(leadsPer, l => l.caderno === s)}</td>
+      <td style="text-align:right;font-weight:700">${cnt(compras, l => l.tipo === 'caderno' && l.caderno === s)}</td>
+      <td style="text-align:right">${cnt(mt, x => czSlug(x.principal) === s)}</td>
+      <td style="text-align:right">${cnt(mr, x => czSlug(x.principal) === s)}</td></tr>`).join('') +
+    `<tr style="opacity:.8"><td>Coleção (todos)</td><td style="text-align:right">—</td><td style="text-align:right;font-weight:700">${cnt(compras, l => l.tipo === 'colecao')}</td><td style="text-align:right">—</td><td style="text-align:right">—</td></tr>`;
+
+  // d) por produto
+  const prods = [['caderno', 'Caderno avulso'], ['mapa', 'Mapa do Orixá'], ['colecao', 'Coleção'], ['pacote', 'Pacote do Devoto (extra)'], ['presente', 'Presente (extra)'], ['mapapresente', 'Mapa de presente (extra)']];
+  const doPer = pagas.filter(l => dentro(l.quando));
+  document.getElementById('cz-f-produto').innerHTML = prods.map(([t, nome]) => {
+    const ls = doPer.filter(l => l.tipo === t);
+    return `<tr${ls.length ? '' : ' style="opacity:.55"'}><td>${nome}</td><td style="text-align:right;font-weight:700">${ls.length}</td>
+      <td style="text-align:right">${ls.filter(l => l.estorno).length}</td><td style="text-align:right">${czBRL(ls.filter(l => !l.estorno).reduce((s, l) => s + l.preco, 0))}</td></tr>`;
+  }).join('');
+  const todosLeads = new Set(leads.map(l => l.email));
+  const viraram = [...todosLeads].filter(e => compradores.has(e));
+  const dias = viraram.map(e => {
+    const l0 = leads.filter(l => l.email === e).map(l => new Date(l.criado_em).getTime()).sort()[0];
+    const c0 = pagas.filter(l => l.email === e && CZ_PRINCIPAL.has(l.tipo)).map(l => new Date(l.quando).getTime()).sort()[0];
+    return (c0 - l0) / CZ_DIA;
+  }).filter(x => x >= 0).sort((a, b) => a - b);
+  document.getElementById('cz-f-viraram').innerHTML = `🙏 → 💰 <b>Grátis que viraram compra:</b> ${viraram.length} de ${todosLeads.size} pessoas que pegaram oração grátis (${czPct(viraram.length, todosLeads.size)}), na base inteira.` +
+    (dias.length ? ` Tempo até comprar: mediana ${dias[Math.floor(dias.length / 2)].toFixed(1).replace('.', ',')} dias.` : '');
+
+  // e) engajamento (base inteira)
+  const porEmail = {}; base.forEach(l => { (porEmail[l.email] = porEmail[l.email] || []).push(l); });
+  const grupo = emails => {
+    const g = [...emails].map(e => porEmail[e] || []);
+    return { total: g.length, abriu: g.filter(ls => ls.some(l => l.primeiro_acesso)).length, zap: g.filter(ls => ls.some(l => l.telefone)).length,
+             noites: g.map(ls => Math.max(0, ...ls.map(l => l.prog_noites || 0))) };
+  };
+  const C = grupo(compradores), L = grupo(todosLeads);
+  const media = a => a.length ? (a.reduce((s, x) => s + x, 0) / a.length).toFixed(1).replace('.', ',') : '—';
+  const card = (ic, rot, val, sub) => `<div class="stat-card"><div class="stat-icon-wrap" style="background:var(--accent-s)">${ic}</div><div><div class="stat-label">${rot}</div><div class="stat-val" style="color:var(--accent)">${val}</div><div class="stat-sub">${sub}</div></div></div>`;
+  document.getElementById('cz-f-engaj').innerHTML =
+    card('📖', 'Compradores que abriram', czPct(C.abriu, C.total), `${C.abriu} de ${C.total} · grátis: ${czPct(L.abriu, L.total)} (${L.abriu} de ${L.total})`) +
+    card('💬', 'Deram WhatsApp', czPct(C.zap, C.total), `compradores ${C.zap} de ${C.total} · grátis ${L.zap} de ${L.total} (${czPct(L.zap, L.total)})`) +
+    card('🕯️', 'Progresso médio', media(C.noites) + ' noites', `compradores · grátis: ${media(L.noites)} noites`);
+
+  // pendências de medição (o que o painel NÃO consegue mostrar ainda)
+  document.getElementById('cz-f-pendencias').innerHTML = `<b>⚠️ O que ainda não dá pra medir:</b><br>
+    • <b>Visitas não dizem qual Orixá/caderno</b>: a tabela <code>visitas</code> guarda só vídeo + tipo de página. "grátis" soma a oração grátis de TODOS os Orixás e "vendas" soma a página de vendas de todos os cadernos E a /colecao. Cadastros e compras já vêm por Orixá. (Falta o app gravar o caminho/caderno na visita.)<br>
+    • <b>Teste do Mapa</b>: só aparece quem fez o teste <i>e</i> autorizou guardar (${(czDados.mapaResultados || []).length} na base) e quem comprou o Mapa (${(czDados.mapaTrava || []).length}). Quem fez sem autorizar só conta como visita "resultado".<br>
+    • <b>Faturamento</b> é preço de tabela (sem taxas, cupons e parcelamento da Hotmart).`;
+}
+
 // ── NEXUS CLIQUES ─────────────────────────────
-const YT_API_KEY = 'AIzaSyBO7rzNeh1mKSn2QLDwHQnTD3VOwyYBsv4';
+// Título do vídeo pelo oEmbed do YouTube — público, sem chave (23/11/26)
 const ytTitleCache = {};
 
 async function resolveYtTitle(videoId) {
-  if (!YT_API_KEY || videoId === 'direct') return null;
+  if (!/^[\w-]{11}$/.test(videoId || '')) return null;
   if (ytTitleCache[videoId]) return ytTitleCache[videoId];
   try {
-    const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?id=${videoId}&part=snippet&key=${YT_API_KEY}`);
-    const j = await r.json();
-    const title = j?.items?.[0]?.snippet?.title || null;
+    const r = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`);
+    if (!r.ok) return null;
+    const title = (await r.json())?.title || null;
     if (title) ytTitleCache[videoId] = title;
     return title;
   } catch { return null; }
@@ -5812,13 +6488,10 @@ async function loadNexusClicks() {
   const nonDirect = (d.breakdown || []).filter(r => r.video !== 'direct');
   document.getElementById('nx-clicks-videos').textContent = nonDirect.length;
 
-  // Resolver títulos do YouTube em paralelo
-  const titles = await Promise.all((d.breakdown || []).map(r => resolveYtTitle(r.video)));
-
+  // Nexus desativado (23/11/26): sem busca de título no YouTube — mostra só o código do vídeo
   const top = nonDirect[0] || d.breakdown?.[0];
-  const topTitle = top ? (await resolveYtTitle(top.video)) : null;
   document.getElementById('nx-clicks-top').textContent = top
-    ? (top.video === 'direct' ? '—' : topTitle || top.video)
+    ? (top.video === 'direct' ? '—' : top.video)
     : '—';
 
   const tb = document.getElementById('nx-clicks-tbody');
@@ -5828,12 +6501,9 @@ async function loadNexusClicks() {
   }
   tb.innerHTML = (d.breakdown || []).map((row, i) => {
     const pct   = d.total ? Math.round(row.count / d.total * 100) : 0;
-    const title = titles[i];
     const label = row.video === 'direct'
       ? '🔗 Acesso direto (sem parâmetro)'
-      : title
-        ? `🎬 <strong>${title}</strong> <span style="color:var(--muted);font-size:11px;font-family:'JetBrains Mono',monospace">${row.video}</span>`
-        : `🎬 <span style="font-family:'JetBrains Mono',monospace">${row.video}</span>`;
+      : `🎬 <span style="font-family:'JetBrains Mono',monospace">${row.video}</span>`;
     return `<tr>
       <td>${label}</td>
       <td style="text-align:right;font-weight:700;font-family:'JetBrains Mono',monospace">${row.count}</td>
@@ -5916,124 +6586,171 @@ async function clearYtCache() {
   loadYtMonitor();
 }
 
+// ── MONITOR — consumo e saúde das ferramentas do dev (21/10/26). Dados reais: ver action 'monitor' no admin.js.
+// Resend: plano PAGO (assinatura, confirmado pelo Rayner 21/10/26) — sem limite diário; Pro = 50.000/mês.
+// Se a conta for Scale (100.000/mês), trocar `mes` aqui.
+const RESEND_REF = { dia: null, mes: 50000, nome: 'plano pago · 50.000/mês · sem limite diário' };
+
 async function loadMonitor() {
-  document.getElementById('mon-updated').textContent = 'carregando...';
-  const d = await apiCall('monitor');
-  document.getElementById('mon-updated').textContent = 'atualizado às ' + new Date().toLocaleTimeString('pt-BR');
-  if (d.supabase) renderSupabaseCard(d.supabase);
-  if (d.resend)   renderResendCard(d.resend);
-  if (d.vercel)   renderVercelCard(d.vercel);
-  if (d.github)   renderGitHubCard(d.github);
+  document.getElementById('mon-updated').textContent = 'carregando… (a Vercel leva alguns segundos)';
+  let d;
+  try { d = await apiCall('monitor'); } catch { d = null; }
+  if (!d || d.error) { document.getElementById('mon-updated').textContent = 'erro: ' + ((d && d.error) || 'sem conexão'); return; }
+  document.getElementById('mon-updated').textContent = 'atualizado às ' + new Date(d.geradoEm).toLocaleTimeString('pt-BR');
+  renderMonUp(d.servicos);
+  renderMonVercel(d.vercel, d.deploys);
+  renderMonSupabase(d.supabase);
+  renderMonResend(d.supabase);
+  renderMonGitHub(d.github);
 }
 
 function monBar(pct, color) {
-  return `<div class="mon-bar"><div class="mon-bar-fill ${color}" style="width:${Math.min(100,pct).toFixed(1)}%"></div></div>`;
+  return `<div class="mon-bar"><div class="mon-bar-fill ${color}" style="width:${Math.max(0.5, Math.min(100, pct)).toFixed(1)}%"></div></div>`;
 }
 function barColor(pct) { return pct > 80 ? 'red' : pct > 50 ? 'yellow' : 'green'; }
-function pctLabel(pct) { return pct < 0.1 ? '< 0,1%' : pct.toFixed(1) + '%'; }
+function pctLabel(pct) { return pct < 0.1 ? '< 0,1%' : pct.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'; }
+function monNum(n, dec = 0) { return Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: dec, minimumFractionDigits: dec }); }
+function monGB(gb) { return gb >= 1 ? monNum(gb, 1) + ' GB' : monNum(gb * 1024, 0) + ' MB'; }
+function monMB(mb) { return mb >= 1024 ? monNum(mb / 1024, 2) + ' GB' : monNum(mb, mb < 10 ? 1 : 0) + ' MB'; }
+function monData(iso) { return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); }
+function monChip(id, nivel, texto) {
+  const c = document.getElementById(id);
+  c.className = 'mon-chip ' + ({ ok: 'ok', atencao: 'manual', erro: 'erro' }[nivel] || 'ok');
+  c.textContent = texto;
+}
+function monErro(boxId, chipId, f) {
+  monChip(chipId, 'erro', 'Sem leitura');
+  document.getElementById(boxId).innerHTML = `<div class="mon-note" style="color:var(--red)">Não consegui ler: ${eqEsc((f && f.erro) || 'sem resposta')}</div>`;
+}
+function monLinhas(itens, maxVal, fmt) {   // lista com barrinha proporcional ao maior
+  return itens.map(i => `
+    <div class="mon-row"><span class="mon-row-nome">${eqEsc(i.nome)}</span><span class="mon-row-val">${fmt(i.val)}</span></div>
+    <div class="mon-bar thin"><div class="mon-bar-fill purple" style="width:${maxVal ? Math.max(1, i.val / maxVal * 100).toFixed(1) : 0}%"></div></div>`).join('');
+}
 
-function renderSupabaseCard(sb) {
-  const pct = (sb.estimatedMB / sb.limits.storageMB) * 100;
-  const col  = barColor(pct);
-  const chip = document.getElementById('mon-sb-chip');
-  chip.className = 'mon-chip ' + (pct > 80 ? 'manual' : 'ok');
-  chip.textContent = pct > 80 ? 'Atenção' : 'OK';
-  const sizeFmt = sb.estimatedMB < 1
-    ? (sb.estimatedMB * 1000).toFixed(0) + ' KB'
-    : sb.estimatedMB.toFixed(2) + ' MB';
+function renderMonUp(f) {
+  const box = document.getElementById('mon-up-lista');
+  if (!f || !f.ok) { monErro('mon-up-lista', 'mon-up-chip', f); return; }
+  const fora = f.lista.filter(s => s.status < 200 || s.status >= 400);
+  monChip('mon-up-chip', fora.length ? 'erro' : 'ok', fora.length ? `${fora.length} fora do ar` : 'Tudo no ar');
+  box.innerHTML = f.lista.map(s => {
+    const ok = s.status >= 200 && s.status < 400, lento = ok && s.ms > 3000;
+    return `<a class="mon-up ${ok ? (lento ? 'lento' : 'ok') : 'fora'}" href="${s.url}" target="_blank" title="${eqEsc(s.url)}">
+      <span class="mon-up-dot"></span><span class="mon-up-nome">${eqEsc(s.nome)}</span>
+      <span class="mon-up-info">${ok ? monNum(s.ms) + ' ms' : (s.status ? 'HTTP ' + s.status : eqEsc(s.erro || 'erro'))}</span></a>`;
+  }).join('');
+}
+
+function renderMonVercel(v, dp) {
+  if (!v || !v.ok) { monErro('mon-vc-metrics', 'mon-vc-chip', v); return; }
+  document.getElementById('mon-vc-plan').textContent = `time rn5 · plano ${v.plano === 'pro' ? 'Pro' : v.plano} · ciclo ${monData(v.cicloIni)} → ${monData(v.cicloFim)}`;
+  const pct = v.fdtGB / v.fdtLimiteGB * 100;
+  const cobra = v.excedenteUSD >= 1;
+  monChip('mon-vc-chip', pct > 80 || cobra ? 'erro' : pct > 50 ? 'atencao' : 'ok', cobra ? 'Cobrando extra' : pct > 50 ? 'Atenção' : 'OK');
+  const maxP = v.porProjeto.length ? v.porProjeto[0].gb : 0;
+  const dep = dp && dp.ok
+    ? `<div class="mon-metric-val">${monNum(dp.total)} <span class="mon-metric-sub">no ciclo${dp.falhos ? ` · <b style="color:var(--red)">${dp.falhos} com erro</b>` : ''}</span></div>
+       <div class="mon-note">${dp.porProjeto.map(p => `${eqEsc(p.nome)} ${p.n}`).join(' · ')}</div>`
+    : `<div class="mon-note" style="color:var(--red)">${eqEsc((dp && dp.erro) || 'sem leitura')}</div>`;
+  document.getElementById('mon-vc-metrics').innerHTML = `
+    <div class="mon-2col">
+      <div>
+        <div class="mon-metric-label">Transferência (Fast Data Transfer)</div>
+        <div class="mon-metric-val">${monGB(v.fdtGB)} <span class="mon-metric-sub">/ 1 TB incluído no Pro</span></div>
+        ${monBar(pct, barColor(pct))}
+        <div class="mon-note">${pctLabel(pct)} do ciclo · avisa no Discord acima de 50%</div>
+      </div>
+      <div>
+        <div class="mon-metric-label">Cobrado além da mensalidade</div>
+        <div class="mon-metric-val" style="color:${cobra ? 'var(--red)' : 'var(--text)'}">US$ ${monNum(v.excedenteUSD, 2)}</div>
+        <div class="mon-note">${cobra ? 'Há cobrança extra neste ciclo — ver o uso na Vercel.' : 'Tudo dentro do que o plano já inclui.'}</div>
+      </div>
+    </div>
+    <div>
+      <div class="mon-metric-label">Quem mais gasta transferência</div>
+      ${v.porProjeto.length ? monLinhas(v.porProjeto.map(p => ({ nome: p.nome, val: p.gb })), maxP, monGB) : '<div class="mon-note">Nada ainda neste ciclo.</div>'}
+    </div>
+    <div class="mon-2col">
+      <div><div class="mon-metric-label">Deploys</div>${dep}</div>
+      <div>
+        <div class="mon-metric-label">Outros do ciclo</div>
+        <div class="mon-note" style="margin-top:0">
+          Origem: <b>${monGB(v.fotGB)}</b> · Funções: <b>${monNum(v.invocacoes)}</b> chamadas<br>
+          Requisições: <b>${monNum(v.requisicoes)}</b> · Build: <b>${monNum(v.buildMin)}</b> min · CPU: <b>${monNum(v.cpuHoras, 1)}</b> h
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderMonSupabase(s) {
+  if (!s || !s.ok) { monErro('mon-sb-metrics', 'mon-sb-chip', s); return; }
+  const bancoMB = s.banco_bytes / 1048576, stoMB = s.storage_bytes / 1048576;
+  const pB = bancoMB / 500 * 100, pS = stoMB / 1024 * 100, pior = Math.max(pB, pS);
+  monChip('mon-sb-chip', pior > 80 ? 'erro' : pior > 70 ? 'atencao' : 'ok', pior > 70 ? 'Atenção' : 'OK');
+  const tabs = (s.tabelas || []).map(t => ({ nome: t.nome, val: t.bytes / 1048576 }));
+  const cache = tabs.find(t => t.nome === 'yt_cache');
   document.getElementById('mon-sb-metrics').innerHTML = `
     <div>
-      <div class="mon-metric-label">Total de linhas (BD)</div>
-      <div class="mon-metric-val">${sb.totalRows.toLocaleString('pt-BR')} <span class="mon-metric-sub">registros</span></div>
-      <div class="mon-note" style="margin-top:4px">CenaDrop: ${sb.tables.cenadrop} &nbsp;·&nbsp; NxSaúde: ${sb.tables.nxsaude} &nbsp;·&nbsp; Narrativa IA: ${sb.tables.narrativa}</div>
+      <div class="mon-metric-label">Banco de dados</div>
+      <div class="mon-metric-val">${monMB(bancoMB)} <span class="mon-metric-sub">/ 500 MB</span></div>
+      ${monBar(pB, barColor(pB))}
+      <div class="mon-note">${pctLabel(pB)} · avisa no Discord acima de 70%</div>
     </div>
     <div>
-      <div class="mon-metric-label">Armazenamento estimado</div>
-      <div class="mon-metric-val">${sizeFmt} <span class="mon-metric-sub">/ 500 MB</span></div>
-      ${monBar(pct, col)}
-      <div class="mon-note" style="margin-top:4px">${pctLabel(pct)} utilizado (~2 KB/linha)</div>
+      <div class="mon-metric-label">Storage (arquivos)</div>
+      <div class="mon-metric-val">${monMB(stoMB)} <span class="mon-metric-sub">/ 1 GB</span></div>
+      ${monBar(pS, barColor(pS))}
     </div>
     <div>
-      <div class="mon-metric-label">Auth / MAU</div>
-      <div class="mon-metric-val">— <span class="mon-metric-sub">/ 50.000 /mês</span></div>
+      <div class="mon-metric-label">Maiores tabelas</div>
+      ${monLinhas(tabs, tabs.length ? tabs[0].val : 0, monMB)}
+      ${cache && cache.val > 20 ? `<div class="mon-note">💡 <b>yt_cache</b> é cache do YouTube (${monMB(cache.val)}) — limpeza automática todo dia 03h15 (pg_cron <code>limpar-yt-cache</code>).</div>` : ''}
     </div>
-    <div>
-      <div class="mon-metric-label">Bandwidth</div>
-      <div class="mon-metric-val">— <span class="mon-metric-sub">/ 5 GB /mês</span></div>
-    </div>`;
+    <div class="mon-note">Transferência (5 GB/mês) não tem API — ver no painel do Supabase.</div>`;
 }
 
-function renderResendCard(rs) {
-  const pctMonth = (rs.emailsMonth / rs.limits.monthly) * 100;
-  const pctDay   = (rs.emailsToday / rs.limits.daily)   * 100;
-  const col = barColor(Math.max(pctMonth, pctDay));
-  const chip = document.getElementById('mon-rs-chip');
-  chip.className = 'mon-chip ' + (Math.max(pctMonth, pctDay) > 80 ? 'manual' : 'ok');
-  chip.textContent = Math.max(pctMonth, pctDay) > 80 ? 'Atenção' : 'Live';
+function renderMonResend(s) {
+  if (!s || !s.ok) { monErro('mon-rs-metrics', 'mon-rs-chip', s); return; }
+  const m = s.emails_mes || {};
+  const entregues = m['email.delivered'] || 0, abertos = m['email.opened'] || 0, cliques = m['email.clicked'] || 0;
+  const problemas = (m['email.bounced'] || 0) + (m['email.complained'] || 0) + (m['email.suppressed'] || 0) + (m['email.failed'] || 0);
+  const pico = s.pico_dia || null;
+  const pMes = entregues / RESEND_REF.mes * 100, pPico = pico && RESEND_REF.dia ? pico.qtd / RESEND_REF.dia * 100 : 0;
+  monChip('mon-rs-chip', pPico > 100 || pMes > 80 ? 'atencao' : 'ok', pPico > 100 ? 'Pico alto' : 'OK');
+  document.getElementById('mon-rs-plan').textContent = RESEND_REF.nome;
   document.getElementById('mon-rs-metrics').innerHTML = `
     <div>
-      <div class="mon-metric-label">Emails disparados — mês</div>
-      <div class="mon-metric-val">${rs.emailsMonth} <span class="mon-metric-sub">/ ${rs.limits.monthly.toLocaleString('pt-BR')}</span></div>
-      ${monBar(pctMonth, barColor(pctMonth))}
-      <div class="mon-note" style="margin-top:4px">${pctLabel(pctMonth)} do limite mensal</div>
+      <div class="mon-metric-label">Entregues no mês</div>
+      <div class="mon-metric-val">${monNum(entregues)} <span class="mon-metric-sub">/ ${monNum(RESEND_REF.mes)}</span></div>
+      ${monBar(pMes, barColor(pMes))}
+      <div class="mon-note">hoje: ${monNum(s.entregues_hoje)} · aberturas ${entregues ? Math.round(abertos / entregues * 100) : 0}% · cliques ${monNum(cliques)}</div>
     </div>
     <div>
-      <div class="mon-metric-label">Emails disparados — hoje</div>
-      <div class="mon-metric-val">${rs.emailsToday} <span class="mon-metric-sub">/ ${rs.limits.daily}</span></div>
-      ${monBar(pctDay, barColor(pctDay))}
-      <div class="mon-note" style="margin-top:4px">${pctLabel(pctDay)} do limite diário</div>
-    </div>
-    <div class="mon-note" style="font-style:italic">Estimativa baseada em novos registros com email no banco — não inclui reenvios manuais.</div>`;
-}
-
-function renderVercelCard(vc) {
-  const pct = (vc.deployments / vc.deploymentsLimit) * 100;
-  const col = barColor(pct);
-  document.getElementById('mon-vc-chip').className = 'mon-chip ' + (pct > 80 ? 'manual' : 'ok');
-  document.getElementById('mon-vc-chip').textContent = pct > 80 ? 'Atenção' : 'Live';
-  document.getElementById('mon-vc-metrics').innerHTML = `
-    <div>
-      <div class="mon-metric-label">Deployments / mês</div>
-      <div class="mon-metric-val">${vc.deployments} <span class="mon-metric-sub">/ ${vc.deploymentsLimit.toLocaleString('pt-BR')}</span></div>
-      ${monBar(pct, col)}
-      <div class="mon-note" style="margin-top:4px">${pctLabel(pct)} utilizado</div>
+      <div class="mon-metric-label">Maior dia do mês</div>
+      <div class="mon-metric-val">${pico ? monNum(pico.qtd) + ' <span class="mon-metric-sub">em ' + new Date(pico.dia + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + (RESEND_REF.dia ? ' / ' + RESEND_REF.dia + ' por dia' : '') + '</span>' : '—'}</div>
+      ${pico && RESEND_REF.dia ? monBar(pPico, barColor(pPico)) : ''}
+      ${pPico > 100 ? '<div class="mon-note">Passou da referência diária — se a conta for do plano grátis, os excedentes podem ter sido recusados.</div>' : ''}
     </div>
     <div>
-      <div class="mon-metric-label">Bandwidth</div>
-      <div class="mon-metric-val">— <span class="mon-metric-sub">/ 100 GB /mês</span></div>
-      <div class="mon-note" style="margin-top:2px">Não exposto na API do plano Hobby</div>
-    </div>
-    <div>
-      <div class="mon-metric-label">Serverless Functions</div>
-      <div class="mon-metric-val">— <span class="mon-metric-sub">/ 100 horas /mês</span></div>
+      <div class="mon-metric-label">Problemas de entrega</div>
+      <div class="mon-metric-val" style="color:${problemas ? 'var(--yellow)' : 'var(--text)'}">${monNum(problemas)} <span class="mon-metric-sub">devolvidos / spam / suprimidos</span></div>
     </div>`;
 }
 
-function renderGitHubCard(gh) {
-  const actPct   = gh.actionsLimit > 0 ? (gh.actionsMinutes / gh.actionsLimit) * 100 : 0;
-  const storePct = (gh.repoStorageMB / gh.repoStorageLimit) * 100;
-  const actCol   = barColor(actPct);
-  const storeCol = barColor(storePct);
-  document.getElementById('mon-gh-chip').className = 'mon-chip ' + (actPct > 80 || storePct > 80 ? 'manual' : 'ok');
-  document.getElementById('mon-gh-chip').textContent = actPct > 80 || storePct > 80 ? 'Atenção' : 'Live';
-  const repoList = (gh.repos || []).map(r => `${r.name}: ${r.sizeMB} MB`).join(' &nbsp;·&nbsp; ');
+function renderMonGitHub(g) {
+  if (!g || !g.ok) { monErro('mon-gh-metrics', 'mon-gh-chip', g); return; }
+  const grande = g.repos.filter(r => r.mb > g.limiteAlertaMB);
+  monChip('mon-gh-chip', grande.length ? 'atencao' : 'ok', grande.length ? 'Repo grande' : 'OK');
+  const max = g.repos.length ? g.repos[0].mb : 0;
   document.getElementById('mon-gh-metrics').innerHTML = `
     <div>
-      <div class="mon-metric-label">Actions / mês</div>
-      <div class="mon-metric-val">${gh.actionsMinutes} min <span class="mon-metric-sub">/ ${gh.actionsLimit.toLocaleString('pt-BR')}</span></div>
-      ${monBar(actPct, actCol)}
-      <div class="mon-note" style="margin-top:4px">${pctLabel(actPct)} utilizado${gh.actionsMinutes === 0 ? ' (sem workflows configurados)' : ''}</div>
+      <div class="mon-metric-label">Maiores repositórios</div>
+      ${g.repos.map(r => `
+        <div class="mon-row"><span class="mon-row-nome">${r.privado ? '🔒 ' : ''}${eqEsc(r.nome)}</span><span class="mon-row-val">${monMB(r.mb)}</span></div>
+        <div class="mon-bar thin"><div class="mon-bar-fill ${r.mb > g.limiteAlertaMB ? 'red' : 'purple'}" style="width:${max ? Math.max(1, r.mb / max * 100).toFixed(1) : 0}%"></div></div>
+        <div class="mon-note" style="margin:2px 0 6px">último envio ${monData(r.push)}</div>`).join('')}
     </div>
-    <div>
-      <div class="mon-metric-label">Storage dos repositórios</div>
-      <div class="mon-metric-val">${gh.repoStorageMB} MB <span class="mon-metric-sub">/ ${gh.repoStorageLimit} MB</span></div>
-      ${monBar(storePct, storeCol)}
-      <div class="mon-note" style="margin-top:4px">${repoList}</div>
-    </div>
-    <div>
-      <div class="mon-metric-label">Repositórios privados</div>
-      <div class="mon-metric-val">Ilimitados</div>
-    </div>`;
+    <div class="mon-note">Avisa acima de ${g.limiteAlertaMB} MB por repositório (o GitHub recomenda até ~1 GB).</div>`;
 }
 
 // ── TOAST ─────────────────────────────────────
@@ -6332,6 +7049,77 @@ async function deleteEquipe(){
   const r = await apiCall('equipe-delete', { id:eqEditingId });
   if (r && r.ok){ toast('🗑️ Demanda excluída', 'success'); closeEquipeModal(); loadEquipe(); }
   else toast('Erro ao excluir', 'error');
+}
+
+// ── NARRATIVA › PLUGINS (Espelho360) — 02/12/26 ─────────────────────
+let plChaves = [];
+const plEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const plData = iso => iso ? new Date(iso).toLocaleDateString('pt-BR') : '—';
+function plEstado(r) {   // estado real: revogada > vencida > pendente/ativa
+  if (r.status === 'revogada') return 'revogada';
+  if (new Date(r.validade).getTime() < Date.now()) return 'vencida';
+  return r.status;
+}
+async function loadPlugins() {
+  const d = await apiCall('narrativa-plugins-list');
+  if (!d || d.error) { document.getElementById('pl-tbody').innerHTML = `<tr><td colspan="7" style="color:var(--red)">Erro: ${plEsc(d && d.error)}</td></tr>`; return; }
+  plChaves = d.chaves || [];
+  renderPlugins();
+}
+function renderPlugins() {
+  const agora = Date.now(), em30 = agora + 30 * 864e5;
+  const est = plChaves.map(r => ({ ...r, est: plEstado(r) }));
+  const conta = f => est.filter(f).length;
+  const porOrigem = ['bump', 'avulso', 'renovacao', 'cortesia'].map(o => `${o} ${conta(r => r.origem === o)}`).join(' · ');
+  const card = (ic, rot, val, sub, cor) => `<div class="stat-card"><div class="stat-icon-wrap" style="background:var(--accent-s)">${ic}</div><div><div class="stat-label">${rot}</div><div class="stat-val" style="color:${cor || 'var(--accent)'}">${val}</div><div class="stat-sub">${sub}</div></div></div>`;
+  document.getElementById('pl-stats').innerHTML =
+    card('✅', 'Ativas', conta(r => r.est === 'ativa'), `${conta(r => r.est === 'pendente')} pendentes (sem conta ainda)`) +
+    card('⏳', 'Vencendo em 30 dias', conta(r => (r.est === 'ativa' || r.est === 'pendente') && new Date(r.validade).getTime() < em30), `${conta(r => r.est === 'vencida')} já vencidas`, 'var(--yellow)') +
+    card('🚫', 'Revogadas', conta(r => r.est === 'revogada'), 'reembolso, chargeback ou manual', 'var(--red)') +
+    card('🧾', 'Chaves por origem', est.length, porOrigem);
+  _setTxt('cnt-plugins', conta(r => r.est === 'ativa'));
+  const q = (document.getElementById('pl-busca').value || '').trim().toLowerCase();
+  const f = document.getElementById('pl-filtro').value;
+  const lista = est.filter(r => (!q || r.email.includes(q) || r.chave.toLowerCase().includes(q))
+    && (!f || (f === 'vencendo' ? ((r.est === 'ativa' || r.est === 'pendente') && new Date(r.validade).getTime() < em30) : r.est === f)));
+  const cor = { ativa: 'var(--green)', pendente: 'var(--yellow)', vencida: 'var(--muted)', revogada: 'var(--red)' };
+  document.getElementById('pl-tbody').innerHTML = lista.length ? lista.map(r => `<tr>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;white-space:nowrap">${plEsc(r.chave)}</td>
+      <td>${plEsc(r.email)}</td>
+      <td>${plEsc(r.origem)}</td>
+      <td><span style="color:${cor[r.est]};font-weight:700">● ${r.est}</span>${r.motivo && r.est === 'revogada' ? `<div style="font-size:11px;color:var(--muted)">${plEsc(r.motivo)}</div>` : ''}</td>
+      <td>${plData(r.validade)}${r.aviso_agendado_para ? `<div style="font-size:11px;color:var(--muted)">aviso ${plData(r.aviso_agendado_para)}</div>` : ''}</td>
+      <td style="font-size:12px">${r.conta ? `${plEsc(r.conta.email)}<div style="font-size:11px;color:var(--muted)">${r.conta.pacote_narrativa ? 'Narrativa + plugins' : 'só plugins'}${r.conta.active ? '' : ' · sem acesso'}</div>` : '<span style="color:var(--muted)">—</span>'}</td>
+      <td style="white-space:nowrap">${r.est === 'revogada' ? '' : `
+        <button class="btn-icon" title="Reenviar e-mail" onclick="plReenviar('${r.id}')">📧</button>
+        <button class="btn-icon" title="Trocar a conta (outro e-mail)" onclick="plTrocar('${r.id}','${plEsc(r.email)}')">🔁</button>
+        <button class="btn-icon warn" title="Revogar" onclick="plRevogar('${r.id}','${plEsc(r.chave)}')">🚫</button>`}</td>
+    </tr>`).join('') : '<tr><td colspan="7"><div class="empty-state"><div class="icon">🧩</div><p>Nenhuma chave por aqui.</p></div></td></tr>';
+}
+async function plCortesia() {
+  const email = document.getElementById('pl-c-email').value.trim();
+  if (!email.includes('@')) { toast('Digite o e-mail do aluno', 'error'); return; }
+  const meses = document.getElementById('pl-c-meses').value, enviar_email = document.getElementById('pl-c-mail').checked;
+  if (!confirm(`Emitir cortesia do Espelho360 por ${meses} mês(es) para ${email}?`)) return;
+  const r = await apiCall('narrativa-plugins-cortesia', { email, meses, enviar_email });
+  if (r && r.ok) { toast(`✅ ${r.chave} (${r.status})${r.email_enviado ? ' · e-mail: ' + r.email_enviado : ''}`, 'success'); document.getElementById('pl-c-email').value = ''; loadPlugins(); }
+  else toast('Erro: ' + ((r && r.error) || 'falha'), 'error');
+}
+async function plRevogar(id, chave) {
+  const motivo = prompt(`Revogar ${chave}? Escreva o motivo:`);
+  if (motivo === null) return;
+  const r = await apiCall('narrativa-plugins-revogar', { id, motivo });
+  if (r && r.ok) { toast('🚫 Revogada', 'success'); loadPlugins(); } else toast('Erro: ' + ((r && r.error) || 'falha'), 'error');
+}
+async function plReenviar(id) {
+  const r = await apiCall('narrativa-plugins-reenviar', { id });
+  if (r && r.ok) toast('📧 E-mail reenviado (' + r.email + ')', 'success'); else toast('Erro: ' + ((r && r.error) || 'falha'), 'error');
+}
+async function plTrocar(id, atual) {
+  const email = prompt(`Passar esta chave de ${atual} para qual e-mail?`);
+  if (!email) return;
+  const r = await apiCall('narrativa-plugins-trocar-conta', { id, email });
+  if (r && r.ok) { toast('🔁 Chave passada (' + r.status + ')', 'success'); loadPlugins(); } else toast('Erro: ' + ((r && r.error) || 'falha'), 'error');
 }
 
 function toast(msg, type = '') {

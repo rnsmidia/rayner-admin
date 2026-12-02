@@ -15,6 +15,8 @@ const { createClient }            = require('@supabase/supabase-js');
 const { Resend }                  = require('resend');
 const { pbkdf2Sync, randomBytes } = require('crypto');
 const { renderEmail }             = require('../emails/render');
+const { sendEmail, trySendEmail, alertarFalhaDeEntrega } = require('../emails/send');
+const { recalcularAcesso }        = require('../lib/narrativa-conta');
 
 // ── Constantes Discord ────────────────────────────────────────────────────────
 const WELCOME_CHANNEL = '1508898202294816778';
@@ -145,11 +147,10 @@ module.exports = async function handler(req, res) {
 
     // 3. Desativa Narrativa IA
     try {
-      await supabase
-        .from('narrativa_users')
-        .update({ active: false })
-        .eq('email', email);
-      console.log(`✅ Narrativa IA desativado: ${email}`);
+      // 01/12/26 (Espelho360): desliga só o PACOTE do Narrativa; com plugin em dia a conta segue "só plugins".
+      const { data: contas } = await supabase.from('narrativa_users').update({ pacote_narrativa: false }).eq('email', email).select('id');
+      for (const { id } of contas || []) await recalcularAcesso(supabase, id);
+      console.log(`✅ Narrativa IA (pacote) desativado: ${email}`);
     } catch (err) {
       console.error('❌ Erro Narrativa revogação:', err.message);
       errors.push({ service: 'narrativa', error: err.message });
@@ -159,7 +160,7 @@ module.exports = async function handler(req, res) {
     try {
       const resend = new Resend(process.env.RESEND_API_KEY);
       const firstName = (name || email).split(' ')[0];
-      await resend.emails.send({
+      await sendEmail(resend, {
         from:    'Elite Dark Academy <noreply@raynern.com.br>',
         to:      email,
         subject: 'Seu acesso ao Elite Dark Academy foi cancelado',
@@ -293,7 +294,9 @@ module.exports = async function handler(req, res) {
   try {
     const resend    = new Resend(process.env.RESEND_API_KEY);
     const firstName = name.split(' ')[0];
-    await resend.emails.send({
+    // sendEmail lança se o Resend recusar — sem isso o catch abaixo nunca
+    // disparava e o comprador ficava sem os acessos, em silêncio.
+    await sendEmail(resend, {
       from:    'Elite Dark Academy <noreply@raynern.com.br>',
       to:      email,
       subject: `👑 Bem-vindo ao Elite Dark Academy, ${firstName}. Seus acessos estão aqui.`,
@@ -311,6 +314,12 @@ module.exports = async function handler(req, res) {
   } catch (err) {
     console.error('❌ Erro ao enviar email EDA:', err.message);
     errors.push({ service: 'email', error: err.message });
+    // O acesso já foi criado; só a entrega falhou. Avisa para reenvio manual.
+    await alertarFalhaDeEntrega(new Resend(process.env.RESEND_API_KEY), {
+      produto: 'Elite Dark Academy',
+      cliente: `${name} <${email}>`,
+      erro:    err.message,
+    });
   }
 
   return res.status(200).json({ ok: true, results, errors });

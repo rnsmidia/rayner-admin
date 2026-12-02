@@ -6,6 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const { renderEmail } = require('../emails/render');
 const { sendEmail }   = require('../emails/send');
+const { recalcularAcesso } = require('../lib/narrativa-conta');
+const { chaveUnica, maisMeses, enviarEmailChave, cancelarAviso } = require('../lib/plugin-chaves');
 
 function hashNarrativaPassword(password) {
   const salt = randomBytes(16).toString('hex');
@@ -57,6 +59,7 @@ const RESTRICTED_DENIED = new Set([
   'create','toggle','regenkey','delete','update',
   'blast-count','blast-cenadrop','blast-test','email-templates',
   'narrativa-create','narrativa-toggle','narrativa-delete','narrativa-reset-password',
+  'narrativa-plugins-cortesia','narrativa-plugins-revogar','narrativa-plugins-reenviar','narrativa-plugins-trocar-conta',
   'blast-narrativa-count','blast-narrativa',
   'blast-eda-count','blast-eda',
   'eda-resend-invite','eda-revoke','eda-reactivate','eda-delete','eda-add-manual',
@@ -191,6 +194,121 @@ module.exports = async function handler(req, res) {
   // tipo 'botao' = o aluno clicou em "Enviar diagnóstico" (log completo + código D-XXXX pra citar no Discord);
   // tipo 'auto'  = só os códigos de erro, mandado sozinho pela extensão (junta na mesma linha por 30 min).
   // Não dá pra criar função nova na Vercel (12 = teto do plano) → mora aqui. verify.js NÃO é tocado (444).
+  // 11/11/26 — DIAGNÓSTICO DO CENADROP MULTI (programa instalado, Mac/Windows). SEPARADO da extensão: tabela própria
+  // multi_diagnosticos, código M-XXXX, sem bot/Discord (por ora só o Rayner e o Carlos testam). Público, validado pela chave.
+  // 26/11/26 (Rayner) — CENADROP MULTI: a chave já foi ativada no Discord do CenaDrop? Público (o programa pergunta depois que
+  // a chave passa no /verify). Responde SÓ { ligada: true|false } — nunca e-mail, nome ou id do Discord. Chave inexistente,
+  // desativada ou de outro produto → false. Chave 'master' → true (a conta pessoal do Rayner nunca entra no servidor do CenaDrop).
+  // Normaliza a chave igual ao bot (cenadrop-bot.js normalizarChave). Erro do banco → 500 (o Multi não bloqueia com erro).
+  // Toda chave válida e ativa que passa aqui é anotada em multi_uso (cargo @Multi na A SALA).
+  if (action === 'multi-discord') {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const bruto = String(body.key || '').trim().toUpperCase().slice(0, 60);
+      const so = bruto.replace(/[^A-Z0-9]/g, '');
+      const chave = /^CD[A-Z0-9]{12}$/.test(so) ? `CD-${so.slice(2, 6)}-${so.slice(6, 10)}-${so.slice(10)}`
+        : /^RN\d{6}$/.test(so) ? `RN-${so.slice(2)}` : bruto;
+      if (chave.length < 8) return res.status(200).json({ ligada: false });
+      const { data: lic, error } = await supabase.from('licenses').select('active,status,source,product,discord_id').eq('key', chave).maybeSingle();
+      if (error) return res.status(500).json({ error: 'erro interno' });
+      const fora = !lic || ['nx_visit', 'nxsaude'].includes(lic.product) || /test postback/i.test(lic.product || '');
+      if (fora || lic.active === false || lic.status === 'inactive') return res.status(200).json({ ligada: false });
+      // 28/11/26 (A SALA) — a mesma chave CD- vale no One e no Multi; o único sinal de quem USA o Multi é o programa perguntando
+      // aqui. Anota a chave em multi_uso → o CenaDrop Bot dá o cargo @Multi a quem tem essa chave ligada. Falha não muda a resposta.
+      await supabase.from('multi_uso').upsert({ chave, ultimo: new Date().toISOString() }, { onConflict: 'chave' }).then(() => {}, () => {});
+      if (String(lic.source || '').toLowerCase() === 'master') return res.status(200).json({ ligada: true });
+      return res.status(200).json({ ligada: !!lic.discord_id });
+    } catch (e) {
+      return res.status(500).json({ error: 'erro interno' });
+    }
+  }
+
+  if (action === 'multi-diag') {
+    try {
+      const chave = String(body.key || '').trim().toUpperCase().slice(0, 40);
+      if (!chave) return res.status(400).json({ ok: false, error: 'sem chave' });
+      const { data: lic } = await supabase.from('licenses').select('key,email,name').eq('key', chave).maybeSingle();
+      if (!lic) return res.status(403).json({ ok: false, error: 'chave desconhecida' });
+      // 13/11 (revisão): teto folgado por chave — endpoint público, banco no plano grátis
+      const { count: recentes } = await supabase.from('multi_diagnosticos').select('id', { count: 'exact', head: true }).eq('chave', chave).gte('criado', new Date(Date.now() - 36e5).toISOString());
+      if ((recentes || 0) >= 10) return res.status(429).json({ ok: false, error: 'muitos diagnósticos nesta hora — espere um pouco' });
+      // jsonb recusa \u0000 e metade de emoji (o slice pode cortar um par ao meio) → limpar DEPOIS de cortar
+      const limpa = (s) => String(s).replace(/\u0000/g, '').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '�');
+      const corta = (v, n) => limpa(String(v == null ? '' : v).slice(0, n));
+      // nome do usuário do computador sai dos caminhos (a 0.1.1 manda o caminho cru)
+      const semCasa = (s) => String(s).replace(/([A-Za-z]:\\Users\\|\/Users\/|\/home\/)[^\\\/'"]+/g, '$1~');
+      // texto entre aspas com 40+ letras vira "[texto]". Uma expressão só: o par de aspas é consumido inteiro antes,
+      // então a aspa de FECHAMENTO de um nome curto nunca vira começo de "texto sem fim" (apagava o motivo do erro).
+      const redige = (v) => semCasa(String(v || '')).replace(/"(?:[^"\\]|\\.)*"|"[^"]{40,}$/g, (m) => (m.length > 1 && m.endsWith('"') ? (m.length - 2 >= 40 ? '"[texto]"' : m) : '"[texto]'));
+      const linhas = (Array.isArray(body.linhas) ? body.linhas : []).slice(-4000)
+        .map(l => ({ t: Number(l && l.t) || 0, o: corta(l && l.o, 8), x: corta(redige(l && l.x), 700) })).sort((a, b) => a.t - b.t);
+      const jsonAte = (v, max) => { try { if (v == null) return null; const j = JSON.stringify(v, (k, x) => (typeof x === 'string' ? semCasa(limpa(x)) : x)); return j.length <= max ? JSON.parse(j) : null; } catch (e) { return null; } };
+      const linha_tempo = Array.isArray(body.linha_tempo) ? jsonAte(body.linha_tempo.slice(-4000), 2500000) : null;
+      const est = body.estado && typeof body.estado === 'object' ? body.estado : null;
+      let estado = jsonAte(est, 600000);
+      // grande demais: guarda o essencial (sem a sonda de envios e sem as cenas já baixadas) em vez de nada
+      if (!estado && est) estado = jsonAte({ ...est, _cortado: true,
+        contas: (Array.isArray(est.contas) ? est.contas : []).slice(0, 10).map(c => ({ ...c, envios: (Array.isArray(c && c.envios) ? c.envios : []).slice(-5) })),
+        csv: est.csv && typeof est.csv === 'object' ? { ...est.csv, cenas: (Array.isArray(est.csv.cenas) ? est.csv.cenas : []).filter(c => c && c.s && c.s !== 'baixada').slice(0, 1500) } : null,
+        lote: est.lote && typeof est.lote === 'object' ? { ...est.lote, cenas: undefined } : null }, 600000) || { _cortado: true };
+      // resumo: o que salta aos olhos no registro — conta só a linha CANÔNICA de cada evento (a mesma recusa escreve 2-3 linhas)
+      // 15/11 (M-TGDR): o registro traz DIAS de histórico — o resumo conta só o ÚLTIMO lote (desde o último "▶ lote:");
+      // o que veio antes vira uma linha só ("antes disso: …") pra não parecer problema de agora.
+      let iLote = -1; for (let i = linhas.length - 1; i >= 0; i--) if (/^▶ lote:/.test(String(linhas[i].x || ''))) { iLote = i; break; }
+      const doLote = iLote >= 0 ? linhas.slice(iLote) : linhas, antes = iLote > 0 ? linhas.slice(0, iLote) : [];
+      const conta = (re, ls = doLote) => ls.filter(l => re.test(l.x)).length;
+      const r = [];
+      const soma = (re, txt) => { const n = conta(re); if (n) r.push(n + txt); };
+      soma(/🧩 cena \d+: a resposta do envio não chegou/, '× resposta do envio não chegou (seguiu pelo andamento)');
+      soma(/🔬 envio (?!ogiZ0b ).*\d+ s e a resposta não terminou|🔬 envio ogiZ0b .*(?:[6-9]\d|\d{3}) s e a resposta não terminou/, '× envio demorou demais pra responder');   // imagem leva 20–40 s: só conta a partir de 60 s
+      soma(/sem desfecho/, '× cena aceita sem desfecho');
+      soma(/NÃO reenviada/, '× cena incerta (não reenviada)');
+      soma(/pediu verificação|trava-tela/, '× Google pediu verificação');
+      soma(/🛑 o Google travou esta conta/, '× conta travada pelo Google');
+      { const n = new Set(doLote.filter(l => /a conta saiu|a sessão desta conta caiu/.test(l.x)).map(l => l.o)).size; if (n) r.push(n + ' conta(s) fora do login'); }   // a mesma queda escreve 2 linhas: conta por CONTA
+      soma(/💳 sem créditos/, '× conta sem créditos');
+      soma(/⛔ cena \d+ recusada no envio/, ' recusa(s) no envio');
+      soma(/🚫 cena \d+ recusada pela política/, ' recusada(s) pela política');
+      soma(/❌ cena \d+ falhou no Google/, ' falha(s) na geração');
+      soma(/(?:⛔ cena \d+ recusada no envio|❌ cena \d+ falhou no Google): .*UNUSUAL_ACTIVITY/, '× atividade incomum (UNUSUAL_ACTIVITY)');
+      soma(/❌ cena \d+ falhou \d+×/, ' cena(s) falharam de vez');
+      soma(/↩️ cena \d+ falhou/, ' reenvio(s) por falha');
+      soma(/não baixou/, '× download não baixou');
+      soma(/🎛️|configuração (do Flow )?não (foi )?aplicada/, '× configuração/modelo do Flow');
+      soma(/⚠️ personagem|saiu (?:SEM o|COM um) personagem|👤 .*(?:a cena vai pra outra conta|não existe em nenhuma conta)/, '× personagem');
+      soma(/⚠️ projetos?(?::| ")|⚠️ excluir projeto/, '× erro em projetos');
+      soma(/janela fechada sem login/, '× login não concluído');
+      soma(/^✋ /, '× botão recusado pelo programa');
+      soma(/atualização não terminou/, '× atualização não terminou');
+      soma(/🚨|💥/, '× erro do programa');
+      const AVISO = /⚠️|❌|🚨|🛑|💥|⛔|🚫|💳/;
+      const avisos = conta(AVISO);
+      if (!r.length && avisos) r.push(avisos + ' aviso(s) no registro — abrir "Só problemas"');   // antes do "último lote", senão nunca aparecia
+      if (iLote >= 0) { if (r.length) r[0] = 'no último lote: ' + r[0]; else r.push('no último lote: nada fora do normal'); }
+      const lt = estado && estado.lote && estado.lote.relatorio; if (lt && lt.resumo) r.push('resultado: ' + corta(lt.resumo, 300));
+      // dia do 1º registro em horário de Brasília
+      { const n = conta(AVISO, antes); if (n) { const d = new Date((Number(antes[0].t) || 0) - 3 * 3600000); r.push('antes disso: ' + n + ' aviso(s) no registro desde ' + (isNaN(d) ? '?' : String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0')) + ' (lotes anteriores)'); } }
+      if (estado && estado._cortado) r.push('estado cortado (grande demais)');
+      const ALF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let codigo = null;
+      for (let i = 0; i < 6 && !codigo; i++) {
+        const c = 'M-' + Array.from({ length: 4 }, () => ALF[Math.floor(Math.random() * ALF.length)]).join('');
+        const { data: ja } = await supabase.from('multi_diagnosticos').select('id').eq('codigo', c).maybeSingle();
+        if (!ja) codigo = c;
+      }
+      if (!codigo) return res.status(503).json({ ok: false, error: 'não consegui gerar o código agora' });
+      supabase.from('multi_diagnosticos').delete().lt('criado', new Date(Date.now() - 60 * 864e5).toISOString()).then(() => {}, () => {});
+      const { error } = await supabase.from('multi_diagnosticos').insert({
+        codigo, chave, email: lic.email || null, nome: lic.name || null, versao: corta(body.versao, 20), plataforma: corta(body.plataforma, 30),
+        sistema: corta(body.sistema, 200), mensagem: corta(body.mensagem, 1000),
+        resumo: r.join(' · ') || 'nada fora do normal no registro',
+        linhas, n_linhas: linhas.length, linha_tempo, estado,
+      });
+      if (error) return res.status(500).json({ ok: false, error: error.message });
+      return res.status(200).json({ ok: true, codigo });
+    } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
+  }
+
   if (action === 'cd-diag') {
     try {
       const chave = String(body.key || '').trim().toUpperCase().slice(0, 40);
@@ -202,16 +320,57 @@ module.exports = async function handler(req, res) {
       const erros = (Array.isArray(body.erros) ? body.erros : []).slice(0, 40)
         .map(e => ({ codigo: corta(e && e.codigo, 80), n: Math.max(1, Math.min(9999, parseInt(e && e.n, 10) || 1)) }))
         .filter(e => e.codigo);
+      // 2ª proteção do texto das cenas (a 1ª é no computador do aluno, cd_diag.js): string entre aspas ≥40 chars some
+      const redige = (v) => String(v || '')
+        .replace(/"(?:[^"\\]|\\.)*"/g, (m) => (m.length - 2 >= 40 ? '"[texto]"' : m))
+        .replace(/"[^"]{40,}$/, '"[texto]').replace(/'[^']{40,}'/g, "'[texto]'");
       const linhas = tipo === 'botao' ? (Array.isArray(body.linhas) ? body.linhas : []).slice(-2500)
-        .map(l => ({ t: Number(l && l.t) || 0, o: corta(l && l.o, 12), n: corta(l && l.n, 6), x: corta(l && l.x, 700) })) : [];
+        .map(l => ({ t: Number(l && l.t) || 0, o: corta(l && l.o, 12), n: corta(l && l.n, 6), x: corta(redige(l && l.x), 700) }))
+        .sort((a, b) => a.t - b.t) : [];
+      let estado = null;
+      try { if (body.estado && typeof body.estado === 'object') { const j = JSON.stringify(body.estado); if (j.length <= 12000) estado = body.estado; } } catch (e) {}
+      // 09/10/26 — TRI-001: linha do tempo por lote/cena (só nº de cena, horas e códigos — sem texto), trechos preservados
+      // (começo do lote, 1º erro de cada tipo, mudança de ritmo) e o desfecho do lote (enviadas/prontas/baixadas).
+      const jsonAte = (v, max) => { try { if (v == null) return null; const j = JSON.stringify(v); return j.length <= max ? JSON.parse(j) : null; } catch (e) { return null; } };
+      const linha_tempo = tipo === 'botao' && Array.isArray(body.linha_tempo) ? jsonAte(body.linha_tempo.slice(-6), 1500000) : null;
+      let ancoras = null;
+      if (tipo === 'botao' && Array.isArray(body.ancoras)) {
+        let resta = 3000;
+        ancoras = body.ancoras.slice(-40).map(a => {
+          const ls = (Array.isArray(a && a.linhas) ? a.linhas : []).slice(0, Math.max(0, resta))
+            .map(l => ({ t: Number(l && l.t) || 0, o: corta(l && l.o, 12), n: corta(l && l.n, 6), x: corta(redige(l && l.x), 700) }));
+          resta -= ls.length;
+          return { lote: a && a.lote != null ? Number(a.lote) || null : null, tipo: corta(a && a.tipo, 12), titulo: corta(a && a.titulo, 200), t: Number(a && a.t) || 0, linhas: ls };
+        }).filter(a => a.linhas.length);
+      }
+      const desfecho = jsonAte(body.desfecho && typeof body.desfecho === 'object' ? body.desfecho : null, 4000) || (() => {
+        // botão: o desfecho sai do último lote da linha do tempo (mesma conta do cd_diag.js)
+        const l = linha_tempo && linha_tempo[linha_tempo.length - 1];
+        if (!l || !l.c) return null;
+        const r = { lote: l.id, ini: l.ini, fim: l.fim || null, fimMotivo: l.fimMotivo || '', plat: l.plat, modo: l.modo, total: l.total, enviadas: 0, prontas: 0, baixadas: 0, falhas: 0, esperando: 0, parado: l.parado || null };
+        Object.values(l.c).forEach(c => { const env = c.e || c.e2; if (env) r.enviadas++; if (c.p) r.prontas++; if (c.b) r.baixadas++; if (c.f && !c.p && !c.b) r.falhas++; if (env && !c.p && !c.b && !c.f) r.esperando++; });
+        return r;
+      })();
       const cdResumo = (lista) => {
         const tem = (re) => lista.some(e => re.test(e.codigo));
         const out = [];
-        if (tem(/UNUSUAL_ACTIVITY/)) out.push('Bloqueio anti-automação do Google (reCAPTCHA): costuma ser rede/IP/antivírus do aluno — acontece até sem a extensão. Orientar teste no 4G do celular.');
+        // 06/10/26 — a extensão manda "Nome · userAgent". Brave/Edge/Opera… = causa comum de "atividade incomum" (caso Marcelo)
+        const navNome = String(body.navegador || '').split(' · ')[0];
+        if (navNome && !/^Google Chrome$|^Mozilla|^desconhecido$/.test(navNome)) out.push(`⚠️ Navegador: ${navNome} — NÃO é o Google Chrome. Causa comum de "atividade incomum": pedir pra usar o Chrome (ou, no Brave, desligar o escudo na aba).`);
+        if (tem(/UNUSUAL_ACTIVITY/)) out.push('Bloqueio anti-automação do Google (reCAPTCHA). Checar nesta ordem: 1) navegador (tem que ser o Google Chrome — Brave/Edge/Opera causam isso); 2) antivírus/bloqueador; 3) rede/IP (teste no 4G do celular).');
         if (tem(/RESOURCE_EXHAUSTED|limite|429/i)) out.push('Limite/cota da conta Google atingido.');
-        if (tem(/REFUSED|POLICY|FILTER|SAFETY|pol[ií]tica/i)) out.push('Recusa por política: texto de alguma cena — corrigir a cena (não é bug).');
+        // AUDIO_FILTERED = áudio barrado pelo filtro do Google: falha técnica, sem custo, recuperável — NÃO é política (05/10/26)
+        if (tem(/AUDIO_FILTERED/)) out.push('Áudio barrado pelo filtro do Google (falha técnica, sem custo — reenviar a cena costuma resolver; não é política).');
+        if (lista.some(e => /REFUSED|POLICY|FILTER|SAFETY|pol[ií]tica/i.test(e.codigo) && !/AUDIO_FILTERED/.test(e.codigo))) out.push('Recusa por política: texto de alguma cena — corrigir a cena (não é bug).');
         if (tem(/editor|button|bot[aã]o|no editor/i)) out.push('Tela do Flow não estava pronta/mudou na hora do envio (F5 na aba; se repetir, olhar o log).');
         if (tem(/download/i)) out.push('Falha no download do arquivo pronto.');
+        // 09/10/26 — TRI-001: fila do Google parada (nada fica pronto) — a extensão manda o desfecho do lote junto
+        const df = desfecho || {};
+        if (tem(/fila parada/) || (df.parado && df.parado.desde)) {
+          const hm = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+          out.push(`Fila do Google parada: nenhuma cena pronta${df.parado && df.parado.desde ? ' desde ' + hm(df.parado.desde) : ''}${df.parado && df.parado.esperando ? ' com ' + df.parado.esperando + ' esperando' : ''} — não é a extensão travada; olhar a linha do tempo.`);
+        }
+        if (df.total) out.push(`Lote #${df.lote}: enviadas ${df.enviadas || 0}/${df.total} · prontas ${df.prontas || 0} · baixadas ${df.baixadas || 0} · falhas ${df.falhas || 0}${df.fim ? ' (' + (df.fimMotivo || 'fim') + ')' : ' (em andamento)'}.`);
         return out.join(' ');
       };
       const meta = {
@@ -228,10 +387,10 @@ module.exports = async function handler(req, res) {
           const mapa = {};
           [...(ant[0].erros || []), ...erros].forEach(e => { mapa[e.codigo] = (mapa[e.codigo] || 0) + e.n; });
           const junt = Object.keys(mapa).map(k => ({ codigo: k, n: mapa[k] }));
-          await supabase.from('cenadrop_diagnosticos').update({ erros: junt, resumo: cdResumo(junt), criado: new Date().toISOString(), ...meta }).eq('id', ant[0].id);
+          await supabase.from('cenadrop_diagnosticos').update({ erros: junt, resumo: cdResumo(junt), criado: new Date().toISOString(), ...(desfecho ? { desfecho } : {}), ...meta }).eq('id', ant[0].id);
           return res.status(200).json({ ok: true, juntou: true });
         }
-        await supabase.from('cenadrop_diagnosticos').insert({ tipo, chave, erros, resumo: cdResumo(erros), ...meta });
+        await supabase.from('cenadrop_diagnosticos').insert({ tipo, chave, erros, resumo: cdResumo(erros), desfecho, ...meta });
         return res.status(200).json({ ok: true });
       }
       const ALF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -243,7 +402,7 @@ module.exports = async function handler(req, res) {
       }
       const { error } = await supabase.from('cenadrop_diagnosticos').insert({
         tipo, codigo, chave, erros, resumo: cdResumo(erros), mensagem: corta(body.mensagem, 1000),
-        linhas, n_linhas: linhas.length, ...meta,
+        linhas, n_linhas: linhas.length, estado, linha_tempo, ancoras, desfecho, ...meta,
       });
       if (error) return res.status(500).json({ ok: false, error: error.message });
       return res.status(200).json({ ok: true, codigo });
@@ -509,7 +668,7 @@ module.exports = async function handler(req, res) {
       await sendEmail(resend, {
         from: 'CenaDrop <contato@cenadrop.com.br>',
         to: lic.email,
-        subject: '🔑 Sua chave CenaDrop Flow',
+        subject: '🔑 Sua chave CenaDrop One',
         html: renderEmail('cenadrop/reenvio-chave', {
           PRIMEIRO_NOME: firstName,
           CHAVE: lic.key,
@@ -520,6 +679,80 @@ module.exports = async function handler(req, res) {
     } catch (err) {
       return res.status(500).json({ error: 'Erro ao enviar email: ' + err.message });
     }
+  }
+
+  // ── NARRATIVA IA — PLUGINS (Espelho360 e próximos) — 02/12/26 ─────────────────
+  // Chaves em narrativa_plugin_chaves. Escritas (cortesia/revogar/reenviar/trocar) ficam em RESTRICTED_DENIED.
+  if (action === 'narrativa-plugins-list') {
+    const { data, error } = await supabase.from('narrativa_plugin_chaves')
+      .select('id,chave,plugin,email,user_id,origem,transacao,status,validade,criado_em,ativado_em,revogado_em,motivo,aviso_agendado_para')
+      .order('criado_em', { ascending: false }).limit(5000);
+    if (error) return res.status(500).json({ error: error.message });
+    const ids = [...new Set((data || []).map(r => r.user_id).filter(Boolean))];
+    const contas = {};
+    if (ids.length) {
+      const { data: us } = await supabase.from('narrativa_users').select('id,email,name,active,pacote_narrativa').in('id', ids);
+      for (const u of us || []) contas[u.id] = u;
+    }
+    return res.status(200).json({ ok: true, chaves: (data || []).map(r => ({ ...r, conta: r.user_id ? contas[r.user_id] || null : null })) });
+  }
+
+  if (action === 'narrativa-plugins-cortesia') {
+    const email = String(body.email || '').trim().toLowerCase();
+    const meses = Math.min(Math.max(parseInt(body.meses, 10) || 12, 1), 36);
+    if (!email.includes('@')) return res.status(400).json({ error: 'E-mail inválido' });
+    const { data: conta } = await supabase.from('narrativa_users').select('id').eq('email', email).maybeSingle();
+    const agora = new Date();
+    const row = {
+      chave: await chaveUnica(supabase), plugin: 'espelho360', email, origem: 'cortesia',
+      user_id: conta ? conta.id : null, status: conta ? 'ativa' : 'pendente',
+      validade: maisMeses(agora, meses).toISOString(), ativado_em: conta ? agora.toISOString() : null,
+      motivo: `cortesia por ${currentAdmin.login}`,
+    };
+    const { data: criada, error } = await supabase.from('narrativa_plugin_chaves').insert(row).select('*').single();
+    if (error) return res.status(500).json({ error: error.message });
+    if (conta) await recalcularAcesso(supabase, conta.id);
+    let email_enviado = null;
+    if (body.enviar_email) { try { email_enviado = await enviarEmailChave(supabase, criada); } catch (e) { email_enviado = 'falhou: ' + e.message; } }
+    return res.status(200).json({ ok: true, chave: criada.chave, status: criada.status, email_enviado });
+  }
+
+  if (action === 'narrativa-plugins-revogar') {
+    const { data: r } = await supabase.from('narrativa_plugin_chaves').select('*').eq('id', body.id).single();
+    if (!r) return res.status(404).json({ error: 'Chave não encontrada' });
+    const motivo = `admin (${currentAdmin.login}): ${String(body.motivo || 'sem motivo').slice(0, 200)}`;
+    const { error } = await supabase.from('narrativa_plugin_chaves').update({ status: 'revogada', revogado_em: new Date().toISOString(), motivo }).eq('id', r.id);
+    if (error) return res.status(500).json({ error: error.message });
+    await cancelarAviso(supabase, r);
+    if (r.user_id) await recalcularAcesso(supabase, r.user_id);
+    return res.status(200).json({ ok: true });
+  }
+
+  if (action === 'narrativa-plugins-reenviar') {
+    const { data: r } = await supabase.from('narrativa_plugin_chaves').select('*').eq('id', body.id).single();
+    if (!r) return res.status(404).json({ error: 'Chave não encontrada' });
+    if (r.status === 'revogada') return res.status(400).json({ error: 'Chave revogada — não reenvio' });
+    try { return res.status(200).json({ ok: true, email: await enviarEmailChave(supabase, r) }); }
+    catch (e) { return res.status(500).json({ error: 'Falha no envio: ' + e.message }); }
+  }
+
+  if (action === 'narrativa-plugins-trocar-conta') {
+    const novo = String(body.email || '').trim().toLowerCase();
+    if (!novo.includes('@')) return res.status(400).json({ error: 'E-mail inválido' });
+    const { data: r } = await supabase.from('narrativa_plugin_chaves').select('*').eq('id', body.id).single();
+    if (!r) return res.status(404).json({ error: 'Chave não encontrada' });
+    if (r.status === 'revogada') return res.status(400).json({ error: 'Chave revogada — não troco' });
+    const { data: conta } = await supabase.from('narrativa_users').select('id').eq('email', novo).maybeSingle();
+    const upd = {
+      email: novo, user_id: conta ? conta.id : null, status: conta ? 'ativa' : 'pendente',
+      ativado_em: conta ? new Date().toISOString() : null,
+      motivo: `conta trocada por ${currentAdmin.login}: ${r.email} → ${novo}`,
+    };
+    const { error } = await supabase.from('narrativa_plugin_chaves').update(upd).eq('id', r.id);
+    if (error) return res.status(500).json({ error: error.message });
+    if (r.user_id && r.user_id !== upd.user_id) await recalcularAcesso(supabase, r.user_id);   // conta antiga perde o plugin
+    if (upd.user_id) await recalcularAcesso(supabase, upd.user_id);                            // conta nova ganha
+    return res.status(200).json({ ok: true, status: upd.status });
   }
 
   // ── NARRATIVA IA — USERS ──────────────────────────────────────
@@ -748,7 +981,7 @@ module.exports = async function handler(req, res) {
     const db = cadernoDb();
     if (!db) return res.status(200).json({ configurado: false });
     const desdeVisitas = new Date(Date.now() - 365 * 864e5).toISOString();
-    const [ac, ev, vi] = await Promise.all([
+    const [ac, ev, vi, mr, mt] = await Promise.all([
       db.from('acessos')
         // codigo_hash fica de fora: é o código de login do comprador.
         .select('*')
@@ -760,12 +993,21 @@ module.exports = async function handler(req, res) {
         .limit(2000),
       // Medição por vídeo (?v= nos links). Tabela criada na migração 005; se ainda não existir, segue sem.
       db.from('visitas').select('video, pagina, criado_em').gte('criado_em', desdeVisitas).order('criado_em', { ascending: false }).limit(50000),
+      // Teste do Mapa: SÓ o Orixá e a data — nunca o e-mail nem as respostas (dado sensível). Tabelas podem não existir ainda.
+      db.from('mapa_resultados').select('principal, dupla, tambem, criado_em').limit(20000),
+      db.from('mapa_trava').select('principal, dupla, criado_em').limit(20000),
     ]);
     if (ac.error) return res.status(500).json({ error: 'Banco do Caderno: ' + ac.error.message });
     if (ev.error) return res.status(500).json({ error: 'Banco do Caderno: ' + ev.error.message });
     // codigo_hash fica de fora: é o código de login do comprador (o select('*') pega as colunas novas, como origem).
-    const acessos = (ac.data || []).map(({ codigo_hash, progresso, tentativas_login, ...resto }) => resto);
-    return res.status(200).json({ configurado: true, acessos, eventos: ev.data || [], visitas: vi.error ? [] : (vi.data || []), lido_em: new Date().toISOString() });
+    // progresso (jsonb) não sai inteiro: vira só "quantas noites a pessoa fez" (soma das listas *noites, inclusive as com prefixo do caderno).
+    const noitesFeitas = (p) => { let n = 0; if (p && typeof p === 'object') for (const [k, v] of Object.entries(p)) if (/noites$/.test(k) && Array.isArray(v)) n += v.length; return n; };
+    const acessos = (ac.data || []).map(({ codigo_hash, progresso, tentativas_login, ...resto }) => ({ ...resto, prog_noites: noitesFeitas(progresso) }));
+    return res.status(200).json({
+      configurado: true, acessos, eventos: ev.data || [], visitas: vi.error ? [] : (vi.data || []),
+      mapa_resultados: mr.error ? [] : (mr.data || []), mapa_trava: mt.error ? [] : (mt.data || []),
+      lido_em: new Date().toISOString(),
+    });
   }
 
   // NEXUS VISITS — cliques na página de vendas por vídeo
@@ -789,80 +1031,103 @@ module.exports = async function handler(req, res) {
   }
 
   // MONITOR — uso dos serviços de infraestrutura
+  // ── MONITOR — consumo e saúde das ferramentas do dev (reescrito 21/10/26) ──
+  // Tudo REAL (antes: tamanho do banco = linhas × 2 KB, e-mails estimados por cadastro, limites inventados).
+  // Cada fonte falha sozinha: devolve { ok:false, erro } e o card mostra o motivo, sem derrubar os outros.
   if (action === 'monitor') {
-    const nowDate      = new Date();
-    const monthStart   = new Date(nowDate.getFullYear(), nowDate.getMonth(), 1);
-    const todayStart   = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
-    const monthStartMs = monthStart.getTime();
-    const nowMs        = nowDate.getTime();
-    const monthIso     = monthStart.toISOString();
-    const todayIso     = todayStart.toISOString();
+    const fonte = async (fn) => { try { return { ok: true, ...(await fn()) }; } catch (e) { return { ok: false, erro: String(e.message || e).slice(0, 200) }; } };
+    const VTEAM = process.env.VERCEL_TEAM_ID, VTOK = process.env.VERCEL_TOKEN;
+    const vget = async (path) => {
+      const r = await fetch(`https://api.vercel.com${path}${path.includes('?') ? '&' : '?'}teamId=${VTEAM}`, { headers: { Authorization: `Bearer ${VTOK}` } });
+      if (!r.ok) throw new Error(`Vercel ${r.status} em ${path.split('?')[0]}`);
+      return r;
+    };
 
-    const [r1, r2, r3, r4, r5, r6, r7, r8, vercelRes, ghStorageRes] = await Promise.all([
-      // Supabase row counts
-      supabase.from('licenses').select('*', { count: 'exact', head: true }).or('product.is.null,product.neq.nxsaude').neq('product', 'nx_visit'),
-      supabase.from('licenses').select('*', { count: 'exact', head: true }).eq('product', 'nxsaude'),
-      supabase.from('narrativa_users').select('*', { count: 'exact', head: true }),
-      // Resend estimation — novos registros com email este mês (cada = 1 email enviado)
-      supabase.from('licenses').select('*', { count: 'exact', head: true })
-        .or('product.is.null,product.neq.nxsaude').neq('product', 'nx_visit').not('email', 'is', null).gte('created_at', monthIso),
-      supabase.from('licenses').select('*', { count: 'exact', head: true })
-        .eq('product', 'nxsaude').not('email', 'is', null).gte('created_at', monthIso),
-      supabase.from('narrativa_users').select('*', { count: 'exact', head: true }).gte('created_at', monthIso),
-      // Resend estimation — hoje
-      supabase.from('licenses').select('*', { count: 'exact', head: true })
-        .not('email', 'is', null).gte('created_at', todayIso),
-      supabase.from('narrativa_users').select('*', { count: 'exact', head: true }).gte('created_at', todayIso),
-      // Vercel deployments this month
-      fetch(`https://api.vercel.com/v6/deployments?teamId=${process.env.VERCEL_TEAM_ID}&limit=100&since=${monthStartMs}&until=${nowMs}`, {
-        headers: { Authorization: `Bearer ${process.env.VERCEL_TOKEN}` }
-      }).then(r => r.json()).catch(() => ({})),
-      // GitHub repo sizes
-      fetch('https://api.github.com/user/repos?per_page=100&affiliation=owner', {
-        headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' }
-      }).then(r => r.json()).catch(() => []),
+    const [vercel, deploys, supa, github, servicos] = await Promise.all([
+      // Vercel: /v1/billing/charges (FOCUS jsonl, o mesmo do `vercel usage`). O /v1/usage recusa qualquer intervalo.
+      // Ciclo de cobrança = billing.period do time (dia 30 → dia 30), não o mês do calendário.
+      fonte(async () => {
+        const team = await (await vget(`/v1/teams/${VTEAM}`)).json();
+        const per = team.billing?.period || {};
+        const iso = (ms) => new Date(ms).toISOString();
+        const txt = await (await vget(`/v1/billing/charges?from=${encodeURIComponent(iso(per.start))}&to=${encodeURIComponent(new Date().toISOString())}`)).text();
+        const soma = {}, porProj = {};
+        let excedente = 0;
+        for (const l of txt.split('\n')) {
+          if (!l.trim()) continue;
+          const c = JSON.parse(l);
+          const q = Number(c.ConsumedQuantity) || 0;
+          soma[c.ServiceName] = (soma[c.ServiceName] || 0) + q;
+          if (c.ServiceName === 'Fast Data Transfer') {
+            const p = c.Tags?.ProjectName || '(sem projeto)';
+            porProj[p] = (porProj[p] || 0) + q;
+          }
+          if (c.ServiceName !== 'Pro') excedente += Number(c.BilledCost) || 0;
+        }
+        return {
+          plano: team.billing?.plan || '?', cicloIni: iso(per.start), cicloFim: iso(per.end),
+          fdtGB: soma['Fast Data Transfer'] || 0, fdtLimiteGB: 1000,
+          fotGB: soma['Fast Origin Transfer'] || 0,
+          invocacoes: soma['Function Invocations'] || 0,
+          requisicoes: soma['CDN Requests'] || 0,
+          buildMin: soma['Build CPU Minutes'] || 0,
+          cpuHoras: soma['Fluid Active CPU'] || 0,
+          excedenteUSD: excedente,
+          porProjeto: Object.entries(porProj).map(([nome, gb]) => ({ nome, gb })).sort((a, b) => b.gb - a.gb).slice(0, 8),
+        };
+      }),
+      // Deploys do ciclo (paginado — antes contava só os 100 primeiros)
+      fonte(async () => {
+        const team = await (await vget(`/v1/teams/${VTEAM}`)).json();
+        const desde = team.billing?.period?.start || Date.now() - 30 * 864e5;
+        const porProj = {}; let total = 0, falhos = 0, ate = null;
+        for (let i = 0; i < 30; i++) {
+          const d = await (await vget(`/v6/deployments?limit=100&since=${desde}${ate ? `&until=${ate}` : ''}`)).json();
+          for (const x of d.deployments || []) {
+            total++; if (x.state === 'ERROR') falhos++;
+            porProj[x.name] = (porProj[x.name] || 0) + 1;
+          }
+          ate = d.pagination?.next; if (!ate) break;
+        }
+        return { total, falhos, porProjeto: Object.entries(porProj).map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n).slice(0, 6) };
+      }),
+      // Supabase: função public.monitor_dados() (só service_role) — tamanho real + e-mails do email_eventos
+      fonte(async () => {
+        const { data, error } = await supabase.rpc('monitor_dados');
+        if (error) throw new Error(error.message);
+        return data;
+      }),
+      // GitHub: repos do dono, tamanho no GitHub (compactado) + último envio
+      fonte(async () => {
+        const r = await fetch('https://api.github.com/user/repos?per_page=100&affiliation=owner&sort=pushed', {
+          headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'rayner-admin' } });
+        if (!r.ok) throw new Error(`GitHub ${r.status}`);
+        const repos = await r.json();
+        return { repos: repos.map(x => ({ nome: x.name, mb: x.size / 1024, privado: x.private, push: x.pushed_at }))
+          .sort((a, b) => b.mb - a.mb).slice(0, 8), limiteAlertaMB: 700 };
+      }),
+      // Sites e bots no ar (status + tempo de resposta)
+      fonte(async () => {
+        const alvos = [
+          ['Narrativa IA', 'https://narrativaia.com.br'],
+          ['CenaDrop /planos', 'https://cenadrop.com.br/planos'],
+          ['Admin', 'https://raynern.com.br/admin/'],
+          ['Caderno Ori', 'https://oriforcadosorixas.com.br'],
+          ['Downloads do Elo', 'https://elo-ia-downloads.vercel.app/'],
+          ['Bots Discord (Railway)', 'https://rayner-admin-production.up.railway.app/saude'],
+        ];
+        const lista = await Promise.all(alvos.map(async ([nome, url]) => {
+          const t0 = Date.now();
+          try {
+            const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(8000) });
+            return { nome, url, status: r.status, ms: Date.now() - t0 };
+          } catch (e) { return { nome, url, status: 0, ms: Date.now() - t0, erro: e.name === 'TimeoutError' ? 'sem resposta em 8s' : e.message }; }
+        }));
+        return { lista };
+      }),
     ]);
 
-    const cdRows  = r1.count || 0;
-    const nxRows  = r2.count || 0;
-    const nuRows  = r3.count || 0;
-    const totalRows   = cdRows + nxRows + nuRows;
-    const estimatedMB = parseFloat((totalRows * 0.002).toFixed(4));
-
-    // Resend: email estimation from DB activity
-    const emailsMonth = (r4.count || 0) + (r5.count || 0) + (r6.count || 0);
-    const emailsToday = (r7.count || 0) + (r8.count || 0);
-
-    // Vercel: count deployments
-    const deployments = (vercelRes.deployments || []).length;
-
-    // GitHub: total repo storage in MB
-    const repos = Array.isArray(ghStorageRes) ? ghStorageRes : [];
-    const repoNames  = ['rayner-admin', 'narrativa-ia', 'nxsaude-jejum'];
-    const trackedRepos = repos.filter(r => repoNames.includes(r.name));
-    const totalRepoKB  = trackedRepos.reduce((sum, r) => sum + (r.size || 0), 0);
-    const repoSizesMB  = trackedRepos.map(r => ({ name: r.name, sizeMB: parseFloat((r.size / 1024).toFixed(1)) }));
-
-    return res.status(200).json({
-      supabase: {
-        tables: { cenadrop: cdRows, nxsaude: nxRows, narrativa: nuRows },
-        totalRows, estimatedMB,
-        limits: { storageMB: 500, bandwidthGB: 5, mau: 50000 }
-      },
-      resend: {
-        emailsMonth, emailsToday,
-        limits: { monthly: 3000, daily: 100 }
-      },
-      vercel: {
-        deployments, deploymentsLimit: 6000
-      },
-      github: {
-        actionsMinutes: 0, actionsLimit: 2000,
-        repoStorageMB: parseFloat((totalRepoKB / 1024).toFixed(1)),
-        repoStorageLimit: 500,
-        repos: repoSizesMB
-      }
-    });
+    return res.status(200).json({ geradoEm: new Date().toISOString(), vercel, deploys, supabase: supa, github, servicos });
   }
 
   // ── ACADEMY ELITE WAITLIST ────────────────────
@@ -1008,7 +1273,9 @@ module.exports = async function handler(req, res) {
     }
     await supabase.from('discord_invites').update({ revoked: true, revoked_reason: 'admin' }).eq('email', email.toLowerCase());
     await supabase.from('licenses').update({ status: 'inactive' }).eq('email', email.toLowerCase()).eq('source', 'hotmart-EDA');
-    await supabase.from('narrativa_users').update({ active: false }).eq('email', email.toLowerCase());
+    // 01/12/26 (Espelho360): desliga só o pacote do Narrativa — com plugin em dia a conta segue "só plugins".
+    const { data: contasNar } = await supabase.from('narrativa_users').update({ pacote_narrativa: false }).eq('email', email.toLowerCase()).select('id');
+    for (const { id } of contasNar || []) await recalcularAcesso(supabase, id);
     return res.status(200).json({ ok: true });
   }
 
@@ -1018,7 +1285,7 @@ module.exports = async function handler(req, res) {
     if (!email) return res.status(400).json({ error: 'email obrigatório' });
     await supabase.from('discord_invites').update({ revoked: false, revoked_reason: null }).eq('email', email.toLowerCase());
     await supabase.from('licenses').update({ status: 'active' }).eq('email', email.toLowerCase()).eq('source', 'hotmart-EDA');
-    await supabase.from('narrativa_users').update({ active: true }).eq('email', email.toLowerCase());
+    await supabase.from('narrativa_users').update({ active: true, pacote_narrativa: true }).eq('email', email.toLowerCase());
 
     // Restaura cargo Discord se o usuário ainda estiver no servidor
     const { data: inv } = await supabase.from('discord_invites')
@@ -1208,7 +1475,7 @@ module.exports = async function handler(req, res) {
   // DIAGNÓSTICOS DO CENADROP — lista (sem as linhas) e um aberto (com as linhas). Painel 'cenadrop'.
   if (action === 'diag-list') {
     let q = supabase.from('cenadrop_diagnosticos')
-      .select('id,codigo,criado,tipo,chave,email,nome,versao,plataforma,erros,resumo,n_linhas,mensagem')
+      .select('id,codigo,criado,tipo,chave,email,nome,versao,plataforma,erros,resumo,n_linhas,mensagem,desfecho')
       .order('criado', { ascending: false }).limit(300);
     if (body.tipo === 'botao' || body.tipo === 'auto') q = q.eq('tipo', body.tipo);
     if (body.plataforma) q = q.eq('plataforma', String(body.plataforma));
@@ -1217,6 +1484,21 @@ module.exports = async function handler(req, res) {
     const { data, error } = await q;
     if (error) return res.status(500).json({ error: error.message });
     return res.status(200).json({ ok: true, itens: data || [] });
+  }
+  // 11/11/26 — diagnósticos do CenaDrop MULTI (tabela própria; aba "🩺 Multi" no painel CenaDrop)
+  if (action === 'mdiag-list') {
+    let q = supabase.from('multi_diagnosticos').select('id,codigo,criado,chave,email,nome,versao,plataforma,sistema,resumo,n_linhas,mensagem,status')
+      .order('criado', { ascending: false }).limit(300);
+    const busca = String(body.busca || '').trim().replace(/[,()%]/g, '');
+    if (busca) q = q.or(`codigo.ilike.%${busca}%,chave.ilike.%${busca}%,email.ilike.%${busca}%`);
+    const { data, error } = await q;
+    if (error) return res.status(500).json({ error: error.message });
+    return res.status(200).json({ ok: true, itens: data || [] });
+  }
+  if (action === 'mdiag-get') {
+    const { data, error } = await supabase.from('multi_diagnosticos').select('*').eq('id', String(body.id || '')).maybeSingle();
+    if (error) return res.status(500).json({ error: error.message });
+    return res.status(200).json({ ok: true, item: data });
   }
   if (action === 'diag-get') {
     const { data, error } = await supabase.from('cenadrop_diagnosticos').select('*').eq('id', String(body.id || '')).maybeSingle();
