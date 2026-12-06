@@ -7,7 +7,7 @@
 <meta name="description" content="Baixe o CenaDrop: automação de cenas em lote no Google Flow e no Google Vids.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="CenaDrop — Download">
-<meta property="og:description" content="Baixe o CenaDrop One (extensão para Chrome) e o CenaDrop Multi (Windows e Mac): cenas em lote no Google Flow e no Google Vids.">
+<meta property="og:description" content="Baixe o CenaDrop One (extensão para Chrome) e o CenaDrop Multi (Windows e Mac): cenas em lote no Google Flow, no Google Vids e, no Multi, também no Muse da Meta.">
 <meta property="og:url" content="https://www.cenadrop.com.br/download">
 <meta property="og:image" content="https://www.cenadrop.com.br/cenadrop/marca/compartilhar-1200x630.png">
 <meta property="og:image:width" content="1200">
@@ -386,6 +386,18 @@ footer .sig{font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;tex
 .mt h3 em{font-style:normal;color:#86efac}
 .mt__lead{margin-top:8px;font-size:15.5px;line-height:1.6;color:var(--muted);max-width:760px}
 .mt__lead b{color:var(--text);font-weight:600}
+.mt__muse{margin-top:18px;padding:18px 20px;border-radius:16px;border:1px solid rgba(34,211,238,.32);background:radial-gradient(70% 120% at 0% 0%,rgba(14,165,233,.12),transparent 65%),rgba(0,0,0,.18)}
+.mt__muse-cab h4{font-family:var(--font-display);font-weight:800;font-size:20px;letter-spacing:-.3px;margin-top:8px}
+.mt__muse-cab p{margin-top:4px;font-size:14px;line-height:1.55;color:var(--muted)}
+.mt__muse-cab p b,.mt__muse-nota b{color:var(--text);font-weight:600}
+.mt .pill.muse{background:linear-gradient(135deg,#0ea5e9,#22d3ee);color:#031a24}
+.mt__muse-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.mt__muse-g div{display:flex;flex-direction:column;gap:4px;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.22)}
+.mt__muse-g b{font-size:14px;color:#a5f3fc;font-weight:700}
+.mt__muse-g span{font-size:12.5px;line-height:1.45;color:var(--muted)}
+.mt__muse-nota{margin-top:12px;font-size:13px;line-height:1.55;color:var(--muted)}
+@media (max-width:860px){.mt__muse-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.mt__muse-g{grid-template-columns:1fr}}
 .mt__os{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
 .os{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.22)}
 .os.seu{border-color:rgba(74,222,128,.45)}
@@ -440,7 +452,7 @@ footer .sig{font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;tex
             <p class="note" id="heroNota"></p>
           </div>
           <a class="dupla__c dupla__c--multi" href="#multi">
-            <div class="dupla__h"><span class="dupla__ic"><img src="/cenadrop/marca/icone-multi-128.png" alt=""></span><div><b>CenaDrop <em>Multi</em> <span class="dupla__novo">NOVO</span></b><small>Programa · Flow e Vids · até 10 contas</small></div></div>
+            <div class="dupla__h"><span class="dupla__ic"><img src="/cenadrop/marca/icone-multi-128.png" alt=""></span><div><b>CenaDrop <em>Multi</em> <span class="dupla__novo">NOVO</span></b><small>Programa · Flow, Vids e Muse · até 10 contas</small></div></div>
             <span class="dupla__go">⬇ Baixar para Windows ou Mac</span>
           </a>
         </div>
@@ -505,11 +517,22 @@ footer .sig{font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;tex
       <div class="mt" id="multi" data-rv>
         <div class="mt__top"><span class="pill novo">Novo</span><span class="pill ver" id="mtVer" hidden></span></div>
         <h3>CenaDrop <em>Multi</em> · Windows e Mac</h3>
-        <p class="mt__lead">O CenaDrop como programa de computador, usando <b>até 10 contas Google no mesmo lote</b>, no <b>Flow</b> ou no <b>Vids</b>. O roteiro é dividido entre as contas e tudo chega numerado numa pasta só. Ativa com a <b>mesma chave CD-</b> da extensão, liberada uma vez no Discord da comunidade.</p>
+        <p class="mt__lead">O CenaDrop como programa de computador, usando <b>até 10 contas Google no mesmo lote</b>, no <b>Flow</b> ou no <b>Vids</b>, e agora também no <b>Muse</b>, da Meta. O roteiro é dividido entre as contas e tudo chega numerado numa pasta só. Ativa com a <b>mesma chave CD-</b> da extensão, liberada uma vez no Discord da comunidade.</p>
         <div class="mt__os">
           <div class="os" data-os="mac-arm"><span class="tag">seu computador</span><h4>Mac com chip Apple</h4><p>M1, M2, M3, M4… (a maioria dos Macs de 2021 pra cá).</p><a class="bm" href="https://cenadrop-instalado-downloads.vercel.app/" data-mlink="mac-arm">⬇ Baixar para Mac (Apple)</a><small data-mtam="mac-arm">≈ 134 MB</small></div>
           <div class="os" data-os="win"><span class="tag">seu computador</span><h4>Windows</h4><p>Windows 10 ou 11 (64 bits).</p><a class="bm" href="https://cenadrop-instalado-downloads.vercel.app/" data-mlink="win">⬇ Baixar para Windows</a><small data-mtam="win">≈ 112 MB</small></div>
           <div class="os" data-os="mac-intel"><span class="tag">seu computador</span><h4>Mac com Intel</h4><p>Macs mais antigos com processador Intel.</p><a class="bm" href="https://cenadrop-instalado-downloads.vercel.app/" data-mlink="mac-intel">⬇ Baixar para Mac (Intel)</a><small data-mtam="mac-intel">≈ 141 MB</small></div>
+        </div>
+        <!-- 06/12/26: Multi 1.1.0 — Muse (Meta) como 3º gerador. Números = medidos nos testes da 1.1.0; sem garantia. -->
+        <div class="mt__muse">
+          <div class="mt__muse-cab"><span class="pill muse">Novo na 1.1.0</span><h4>🔵 Muse, da Meta: o 3º gerador</h4><p>Ao lado do <b>🟣 Flow</b> e do <b>🟡 Vids</b>, a aba <b>🔵 Muse</b> gera vídeo e imagem pelo Muse, com a sua própria conta da Meta.</p></div>
+          <div class="mt__muse-g">
+            <div><b>Até 3 conversas ao mesmo tempo</b><span>numa conta só: o lote anda mais rápido sem precisar de outra conta.</span></div>
+            <div><b>Imagem 2048×1152</b><span>quase sem gastar o plano, nos nossos testes.</span></div>
+            <div><b>Vídeo de 10 s em 720p</b><span>uns 3% do plano grátis semanal por vídeo, nos nossos testes.</span></div>
+            <div><b>Medidor do plano</b><span>no cartão de cada conta: quanto já foi usado e quanto ainda cabe.</span></div>
+          </div>
+          <p class="mt__muse-nota">Cada conta do Muse precisa de <b>outro número de celular</b>. Recomendamos uma conta da Meta <b>separada</b> da do Instagram e do Facebook do seu canal. Quem gera, limita e decide é a Meta: tempo, qualidade e gasto do plano podem mudar.</p>
         </div>
         <details class="mt__inst">
           <summary>Como instalar o Multi</summary>
@@ -526,7 +549,7 @@ footer .sig{font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;tex
               <li>Cole a sua chave <code>CD-</code> e clique em <b>Ativar</b>. Na 1ª vez, o programa pede para ativar a mesma chave no <a href="https://discord.gg/SGEVxaurAw" style="color:#c4b5fd">Discord do CenaDrop</a> (uma vez só): siga os passos da tela e clique em <b>Já ativei, conferir</b>.</li>
             </ol></div>
           </div>
-          <p class="mt__pe">🔄 Depois de instalado, o Multi <b>avisa quando sai versão nova e se atualiza com um clique</b>: não precisa voltar aqui. As contas Google precisam estar <b>em português (Brasil)</b>. O passo a passo até o primeiro lote está no <a href="/manual#multi" style="color:#86efac">manual do Multi</a>. Deu problema? No programa, clique em <b>Diagnóstico</b> e cole o código no #suporte do Discord.</p>
+          <p class="mt__pe">🔄 Depois de instalado, o Multi <b>avisa quando sai versão nova e se atualiza com um clique</b>: não precisa voltar aqui. As contas Google precisam estar <b>em português (Brasil)</b>. O passo a passo até o primeiro lote está no <a href="/manual#multi" style="color:#86efac">manual do Multi</a> (o do Muse, em <a href="/manual#multi-muse" style="color:#67e8f9">Gerar no Muse</a>). Deu problema? No programa, clique em <b>Diagnóstico</b> e cole o código no #suporte do Discord.</p>
         </details>
       </div>
     </div>
