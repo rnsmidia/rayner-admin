@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Narrativa 360 com preço de cliente CenaDrop</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/cenadrop/oferta-narrativa360/favicon-32.png">
+<meta name="theme-color" content="#07070F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Geist:wght@400..700&family=Sora:wght@600&display=swap" rel="stylesheet">
+<!--
+  OFERTA DO NARRATIVA 360 DEPOIS DA COMPRA DO CENADROP (06/12/26, COMANDO P1 da CRÂNIO)
+  A Hotmart manda pra cá quem acabou de comprar o CenaDrop (funis "CD Mensal/Trimestral/Anual - Narrativa 360").
+  · URL: cenadrop.com.br/oferta-narrativa360?plano=mensal|trimestral|anual (+ os parâmetros que a Hotmart acrescenta).
+  · O widget da Hotmart lê a URL INTEIRA (location.search) pra saber quem comprou: nenhuma rota/redirect pode cortar o "?".
+  · O script da Hotmart se monta SOZINHO quando acha #hotmart-sales-funnel → a div só é criada no modo oferta.
+  · Modo oferta = ?plano= válido + pelo menos 1 parâmetro além do "plano" (o da Hotmart). Link solto → só o aviso + /planos.
+  · Preços = planos novos do produto 7828225: sw2i0t1f R$ 47/mês · by71bget R$ 127/tri · k41pfasf R$ 447/ano.
+    Quem cobra o valor é o widget (vem da oferta na Hotmart); aqui é só o texto. Mudou lá → mudar no objeto PLANOS abaixo.
+  Visual = Narrativa 360 (tokens da narrativaia.com.br/planos), selo do CenaDrop no topo. Celular primeiro.
+-->
+<style>
+:root{
+  --bg:#07070f;--bg-2:#0c0c19;--surface:rgba(255,255,255,.035);--surface-2:rgba(255,255,255,.06);
+  --line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.14);
+  --violet:#7c5cf8;--violet-2:#9b7fff;--violet-3:#c4b3ff;--magenta:#e24fb4;
+  --marca-grad:linear-gradient(100deg,#8b6cff,#e24fb4);
+  --text:#f4f3ff;--muted:#aaa7c6;--dim:#6f6c8e;--ok:#3ddc97;
+  --f-display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  --f-text:"Geist","Helvetica Neue",Arial,sans-serif;
+  --f-marca:"Sora","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--f-text);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh;
+  background-image:radial-gradient(80% 50% at 50% -8%,rgba(124,92,248,.22),transparent 70%),radial-gradient(60% 40% at 100% 30%,rgba(226,79,180,.08),transparent 70%);background-repeat:no-repeat}
+a{color:var(--violet-3)}
+.wrap{max-width:560px;margin:0 auto;padding:18px 18px 48px}
+
+/* faixa de confirmação (CenaDrop) */
+.conf{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid rgba(61,220,151,.28);background:rgba(61,220,151,.07);border-radius:14px}
+.conf img{width:30px;height:30px;flex:none}
+.conf p{font-size:14.5px;line-height:1.45;color:var(--text)}
+.conf b{color:var(--ok);font-weight:600}
+
+/* marca Narrativa 360 */
+.marca{display:flex;align-items:center;justify-content:center;gap:10px;margin:34px 0 14px}
+.marca img{width:44px;height:44px;border-radius:11px}
+.marca span{font-family:var(--f-marca);font-weight:600;font-size:22px;letter-spacing:-.01em}
+.marca span b{font-weight:600;background:var(--marca-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+.eyebrow{display:block;text-align:center;font-weight:700;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--violet-2)}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(30px,8.4vw,44px);line-height:1.04;letter-spacing:-.025em;text-align:center;margin:10px 0 10px}
+h1 em{font-style:normal;background:var(--marca-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:var(--muted);font-size:15.5px;max-width:440px;margin:0 auto}
+
+/* preço */
+.preco{margin:24px 0 0;padding:20px 18px 18px;border-radius:20px;border:1px solid var(--line-2);background:linear-gradient(180deg,rgba(124,92,248,.13),rgba(124,92,248,.03));text-align:center;position:relative}
+.preco__selo{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;color:#fff;background:var(--marca-grad);padding:4px 11px;border-radius:999px}
+.preco__plano{display:block;margin-top:12px;color:var(--muted);font-size:14px}
+.preco__de{display:block;color:var(--dim);font-size:15px;margin-top:6px}
+.preco__de s{color:var(--muted)}
+.preco__val{font-family:var(--f-display);font-weight:800;font-size:52px;line-height:1;letter-spacing:-.03em;margin:6px 0 2px}
+.preco__val small{font-family:var(--f-text);font-weight:600;font-size:17px;color:var(--muted);letter-spacing:0;margin-left:2px}
+.preco__info{font-size:14px;color:var(--muted)}
+.preco__info b{color:var(--text);font-weight:600}
+
+/* o que é */
+.oque{margin:28px 0 0}
+.oque h2{font-family:var(--f-display);font-weight:700;font-size:21px;letter-spacing:-.015em;margin-bottom:8px}
+.oque p{color:var(--muted);font-size:15.5px}
+.oque p b{color:var(--text);font-weight:600}
+.lista{list-style:none;margin:14px 0 0;display:grid;gap:8px}
+.lista li{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);background:var(--surface);border-radius:12px;font-size:14.5px;line-height:1.45;color:var(--muted)}
+.lista li b{display:block;color:var(--text);font-weight:600;font-size:15px}
+.lista svg{flex:none;width:20px;height:20px;margin-top:1px;stroke:var(--violet-2)}
+
+/* widget da Hotmart */
+.decide{margin:26px 0 0}
+#hotmart-sales-funnel{min-height:120px}
+.ja{margin:16px 0 0;padding:12px 14px;border-radius:12px;border:1px dashed var(--line-2);font-size:14px;color:var(--muted);text-align:center}
+.ja b{color:var(--text);font-weight:600}
+.fino{margin-top:18px;font-size:12.5px;color:var(--dim);text-align:center;line-height:1.5}
+
+/* link solto */
+.solto{margin:40px 0 0;padding:26px 20px;border:1px solid var(--line-2);border-radius:18px;background:var(--surface);text-align:center}
+.solto p{color:var(--muted);font-size:16px}
+.solto a{display:inline-block;margin-top:16px;padding:12px 20px;border-radius:12px;background:#fff;color:#0a0913;font-weight:600;text-decoration:none}
+
+.rodape{margin-top:34px;font-size:12px;color:var(--dim);text-align:center}
+[hidden]{display:none!important}
+
+@media (min-width:760px){
+  .wrap{max-width:620px;padding-top:28px}
+  .marca{margin-top:44px}
+  .lista{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <!-- modo oferta (veio da compra) -->
+  <div id="oferta" hidden>
+    <div class="conf">
+      <img src="/cenadrop/marca/simbolo.svg" alt="CenaDrop">
+      <p><b>✅ Sua compra do CenaDrop foi confirmada.</b> A chave chega no seu e-mail em alguns minutos.</p>
+    </div>
+
+    <div class="marca"><img src="/cenadrop/oferta-narrativa360/narrativa360-icone-128.png" alt="" width="44" height="44"><span>narrativa<b>360</b></span></div>
+    <span class="eyebrow">Só nesta página</span>
+    <h1>Narrativa 360 com <em>preço de cliente CenaDrop</em></h1>
+    <p class="sub">O CenaDrop gera as cenas no Flow. O Narrativa 360 escreve o que vai dentro delas.</p>
+
+    <div class="preco">
+      <span class="preco__selo" id="pEco">economia</span>
+      <span class="preco__plano" id="pPlano">Plano</span>
+      <span class="preco__de">preço normal <s id="pDe">R$ 0</s></span>
+      <div class="preco__val" id="pVal">R$ 0<small></small></div>
+      <p class="preco__info" id="pInfo"></p>
+    </div>
+
+    <section class="oque">
+      <h2>O que é o Narrativa 360</h2>
+      <p>Ele aprende o seu canal e transforma cada título em <b>roteiro cena a cena</b>. Depois escreve o prompt de cada cena e entrega o <b>CSV que o CenaDrop gera no Flow</b>. No mesmo fluxo saem thumbnail, descrição e tags.</p>
+      <ul class="lista">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.4 3.6a2 2 0 0 1 2.9 2.9L7 18.8 3 20l1.2-4z"/></svg><div><b>Roteiro cena a cena</b>Cada linha no tamanho de 8 segundos de fala.</div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="m2 10 20 0"/><path d="m7 6 3-4"/><path d="m14 6 3-4"/></svg><div><b>Prompts de vídeo em CSV</b>Sujeito, ambiente, câmera e som de cada cena, pro CenaDrop.</div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg><div><b>Títulos e nicho</b>Gerador de títulos, Radar de Nicho e Dobra de Nicho.</div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><div><b>Thumbnail, descrição e tags</b>Pronto pra colar no YouTube. Até 50 canais.</div></li>
+      </ul>
+    </section>
+
+    <section class="decide" id="decide">
+      <!-- o widget da Hotmart (botões "Sim, quero o Narrativa 360" / "Não, obrigado") entra aqui pelo script -->
+    </section>
+
+    <p class="ja">Já assina o Narrativa? Clique em <b>"Não, obrigado"</b>. Sua compra do CenaDrop já está garantida.</p>
+    <p class="fino" id="pFino">Pagamento pela Hotmart. Cancele a renovação quando quiser.</p>
+  </div>
+
+  <!-- modo link solto (sem plano válido ou sem os parâmetros da Hotmart) -->
+  <div id="solto" hidden>
+    <div class="marca"><img src="/cenadrop/oferta-narrativa360/narrativa360-icone-128.png" alt="" width="44" height="44"><span>narrativa<b>360</b></span></div>
+    <div class="solto">
+      <p>Esta página aparece logo depois da compra do CenaDrop.</p>
+      <a href="/planos">Ver os planos do CenaDrop</a>
+    </div>
+  </div>
+
+  <p class="rodape">CenaDrop · Narrativa 360</p>
+</main>
+
+<script>
+(function(){
+  var PLANOS = {
+    mensal:     { nome:"Plano mensal",     val:"R$ 47", per:"/mês",       de:"R$ 67/mês",       eco:"R$ 20 a menos por mês",
+                  info:"Cobrado todo mês. <b>Renova a R$ 47</b>." },
+    trimestral: { nome:"Plano trimestral", val:"R$ 127", per:"/trimestre", de:"R$ 177/trimestre", eco:"R$ 50 a menos por trimestre",
+                  info:"A cada 3 meses, em até 3x no cartão. <b>Renova a R$ 127</b>." },
+    anual:      { nome:"Plano anual",      val:"R$ 447", per:"/ano",       de:"R$ 597/ano",       eco:"R$ 150 a menos por ano",
+                  info:"Um pagamento por ano, em até 12x no cartão. <b>Renova a R$ 447</b>." }
+  };
+  var q; try { q = new URLSearchParams(location.search); } catch(e) { q = null; }
+  var plano = q ? (q.get("plano") || "").toLowerCase() : "";
+  var outros = 0;
+  if (q) q.forEach(function(v, k){ if (k !== "plano") outros++; });
+  var p = PLANOS[plano];
+
+  if (!p || !outros) { document.getElementById("solto").hidden = false; return; }
+
+  document.getElementById("oferta").hidden = false;
+  document.getElementById("pEco").textContent = p.eco;
+  document.getElementById("pPlano").textContent = p.nome;
+  document.getElementById("pDe").textContent = p.de;
+  document.getElementById("pVal").innerHTML = p.val + "<small>" + p.per + "</small>";
+  document.getElementById("pInfo").innerHTML = p.info;
+  if (plano !== "mensal") document.getElementById("pFino").textContent = "Pagamento pela Hotmart. No cartão parcelado a Hotmart cobra acréscimo. Cancele a renovação quando quiser.";
+
+  /* HOTMART - Sales Funnel Widget (código oficial; a div só existe no modo oferta) */
+  var box = document.createElement("div");
+  box.id = "hotmart-sales-funnel";
+  document.getElementById("decide").appendChild(box);
+  var s = document.createElement("script");
+  s.src = "https://checkout.hotmart.com/lib/hotmart-checkout-elements.js";
+  s.onload = function(){ if (!box.hasChildNodes() && window.checkoutElements) checkoutElements.init("salesFunnel").mount("#hotmart-sales-funnel"); };
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>

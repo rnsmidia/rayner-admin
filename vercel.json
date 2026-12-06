@@ -74,6 +74,14 @@
       "destination": "/cenadrop/planos/index.html"
     },
     {
+      "source": "/oferta-narrativa360",
+      "destination": "/cenadrop/oferta-narrativa360/index.html"
+    },
+    {
+      "source": "/oferta-narrativa360/",
+      "destination": "/cenadrop/oferta-narrativa360/index.html"
+    },
+    {
       "source": "/download",
       "destination": "/cenadrop/download/index.html"
     },
