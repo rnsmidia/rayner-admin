@@ -777,9 +777,9 @@ module.exports = async function handler(req, res) {
       const resend = new Resend(process.env.RESEND_API_KEY);
       const firstName = name.split(' ')[0];
       await sendEmail(resend, {
-        from: 'Narrativa IA <contato@cenadrop.com.br>',
+        from: 'Narrativa 360 <contato@cenadrop.com.br>',
         to: email.toLowerCase(),
-        subject: '✨ Seu acesso ao Narrativa IA Studio',
+        subject: '✨ Seu acesso ao Narrativa 360 está pronto',
         html: renderEmail('narrativa/boas-vindas', {
           PRIMEIRO_NOME: firstName,
           EMAIL: email.toLowerCase(),
@@ -819,9 +819,9 @@ module.exports = async function handler(req, res) {
       const resend = new Resend(process.env.RESEND_API_KEY);
       const firstName = user.name.split(' ')[0];
       await sendEmail(resend, {
-        from: 'Narrativa IA <contato@cenadrop.com.br>',
+        from: 'Narrativa 360 <contato@cenadrop.com.br>',
         to: user.email,
-        subject: '🔑 Seus novos dados de acesso — Narrativa IA Studio',
+        subject: '🔑 Seus novos dados de acesso — Narrativa 360',
         html: renderEmail('narrativa/reenvio-senha', {
           PRIMEIRO_NOME: firstName,
           EMAIL: user.email,

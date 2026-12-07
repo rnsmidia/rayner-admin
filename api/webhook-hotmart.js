@@ -335,7 +335,7 @@ async function handleCombo(res, event, data) {
 // ─────────────────────────────────────────────────────────────
 const E360_REVOKE_EVENTS = ['PURCHASE_CANCELED', 'PURCHASE_CANCELLED', 'PURCHASE_REFUNDED', 'PURCHASE_CHARGEBACK'];
 const E360_PLUGIN = 'espelho360';
-const E360_FROM = 'Narrativa IA <contato@cenadrop.com.br>';
+const E360_FROM = 'Narrativa 360 <contato@cenadrop.com.br>';
 
 function e360Oferta(data) {
   const cod = String(data?.purchase?.offer?.code || '').trim();
