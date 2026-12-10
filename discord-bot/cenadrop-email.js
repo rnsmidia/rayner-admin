@@ -2,7 +2,7 @@
  * E-mail da resposta da equipe pro aluno SEM Discord (Resend) — usado pelo chamado 📧 do #chamados
  * (passo 2 do fluxo "um lugar só", 19/10/26) e pelos cartões antigos do #diagnosticos.
  */
-const CONVITE = 'https://discord.gg/SGEVxaurAw';
+const CONVITE = 'https://discord.gg/ay3SRX9HxX';
 const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 async function enviarEmailDiag({ para, nome, codigo, texto }) {

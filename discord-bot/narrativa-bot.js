@@ -240,25 +240,30 @@ async function conferirComAviso() {
 const FIXAS = {
   [CH.conheca]: {
     embeds: [{
-      title: '📖 O que é o Narrativa IA',
+      title: '📖 O que é o Narrativa 360',
       description:
-        'Uma ferramenta pra montar canais de vídeo com IA, etapa por etapa:\n\n' +
-        '🧭 **Nicho Lab** — Radar, Dobra de Nicho e Video Filter pra achar o que funciona\n' +
-        '⚙️ **Canal** — configuração, personagens e kit do canal\n' +
-        '📄 **Roteiro** — títulos, Fase 1 (narração) e Fase 2 (cenas)\n' +
-        '🎬 **Studio** — voz, sincronização, thumbnail e o vídeo montado\n' +
-        '⚡ **Elo IA** — o app que liga o Narrativa às IAs do seu computador',
+        'Uma ferramenta pra montar canais de vídeo com IA, do nicho ao vídeo no ar, etapa por etapa:\n\n' +
+        '🧭 **Radar, Filtro e Ramifica**: ache o nicho que está funcionando e parta de um canal que explodiu pro seu canal novo\n' +
+        '⚙️ **Canal**: identidade, jeito de contar, voz, mundo visual, personagens e o Kit do canal\n' +
+        '📄 **Roteiro e cenas**: títulos, roteiro e as cenas prontas pro Flow (também pra canal de novela)\n' +
+        '🎬 **Voz, Sync e Shorts**: a narração, o vídeo montado com destaques animados e os cortes em pé\n' +
+        '📤 **Descrição, capa e Publicar**: o texto do YouTube, a thumbnail e o vídeo no ar\n' +
+        '🩺 **Espelho360** (plugin pago, à parte): veja o seu canal como um revisor veria\n' +
+        '⚡ **Elo IA**: o app que liga o Narrativa às IAs do seu computador\n' +
+        '🎓 **Tutoriais**: no botão Tutoriais, dentro do Narrativa, e no fórum <#1580399436398592072> aqui na A Sala (pra quem já ativou)',
       color: COR, footer: { text: 'Equipe A Sala' },
     }],
     components: linha(btnLink('Ver os planos', '🛒', PLANOS)),
   },
   [CH.ativar]: {
     embeds: [{
-      title: '📝 Cliente do Narrativa IA? Ative aqui',
+      title: '📝 Cliente do Narrativa? Ative aqui',
       description:
         '**1.** No Narrativa, abra o seu **Perfil** › *Comunidade e suporte no Discord*.\n' +
-        '**2.** Clique em **Gerar código** — aparece um código tipo `NV-7K2P` (vale 15 minutos).\n' +
+        '**2.** Clique em **Gerar código**: aparece um código tipo `NV-7K2P` (vale 15 minutos).\n' +
         '**3.** Aqui, clique em **🔑 Ativar o Narrativa** e cole o código.\n\n' +
+        'Pronto: o **Narrativa 360** é liberado na sua conta no próximo acesso ao Narrativa.\n\n' +
+        '-# Já ativou o CenaDrop aqui com o mesmo e-mail da sua conta do Narrativa? Então o seu 360 já está liberado: é só entrar.\n' +
         '-# Seu e-mail e sua senha nunca passam pelo Discord: o código é a prova de que a conta é sua.',
       color: COR, footer: { text: 'Equipe A Sala' },
     }],
