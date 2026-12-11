@@ -422,6 +422,17 @@ footer .sig{font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;tex
 .mt__pe b{color:var(--muted)}
 @media (max-width:860px){.mt{padding:22px 18px}.mt h3{font-size:28px}.mt__os,.mt__cols{grid-template-columns:minmax(0,1fr)}.os p{min-height:0}}
 </style>
+<!-- Meta Pixel do CenaDrop (portfólio RN APPS), 11/12/26. Só dispara em cenadrop.com.br (a mesma pasta também responde em outro domínio).
+     NÃO disparar Purchase aqui: a compra já é enviada pela Hotmart. -->
+<script>
+(function(){
+  if(!/(^|\.)cenadrop\.com\.br$/.test(location.hostname)) return;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init','1191264996664048');
+  fbq('track','PageView');
+})();
+</script>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1191264996664048&ev=PageView&noscript=1"></noscript>
 </head>
 <body>
 <div class="bg" aria-hidden="true"><div class="bg__glow"></div><div class="bg__grid"></div><div class="bg__noise"></div></div>

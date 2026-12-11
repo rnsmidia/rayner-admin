@@ -409,6 +409,18 @@ html[data-t=b] #como-a{display:none}
 @media (prefers-reduced-motion:reduce){.bg__glow{animation:none}html{scroll-behavior:auto}}
 </style>
 <script>document.documentElement.dataset.t = /[?&]t=b\b/.test(location.search) ? "b" : "a";</script>
+<!-- Meta Pixel do CenaDrop (portfólio RN APPS), 11/12/26. Só dispara em cenadrop.com.br (a mesma pasta também responde em outro domínio).
+     NÃO disparar Purchase aqui: a compra já é enviada pela Hotmart. -->
+<script>
+(function(){
+  if(!/(^|\.)cenadrop\.com\.br$/.test(location.hostname)) return;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init','1191264996664048');
+  fbq('track','PageView');
+  fbq('track','ViewContent',{content_name:'CenaDrop One + Multi',currency:'BRL'});
+})();
+</script>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1191264996664048&ev=PageView&noscript=1"></noscript>
 </head>
 <body class="no-js">
 <div class="bg" aria-hidden="true"><div class="bg__glow"></div><div class="bg__grid"></div><div class="bg__noise"></div></div>
@@ -724,11 +736,26 @@ var reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
 var toque = matchMedia("(hover: none)").matches;
 
 /* ── origem do clique → checkout (aparece no relatório da Hotmart) ──
-   cenadrop.com.br/planos?src=yt011 → …&src=yt011 · sem ?src → src=planos */
+   cenadrop.com.br/planos?src=yt011 → …&src=yt011 · sem ?src → src=planos
+   11/12/26: também repassa utm_* e sck da URL (anúncios) e manda o evento personalizado CliquePlano pro pixel da Meta no clique
+   (o InitiateCheckout vem da própria Hotmart, "Visitas na Página de pagamento": não duplicar aqui). */
 (function(){
-  var src = "planos";
-  try{ var q = new URLSearchParams(location.search).get("src"); if(q && /^[\w-]{1,40}$/.test(q)) src = q; }catch(e){}
-  $$("a[data-plan]").forEach(function(a){ a.href = a.href + (a.href.indexOf("?") > -1 ? "&" : "?") + "src=" + encodeURIComponent(src); });
+  var src = "planos", extra = "";
+  try{
+    var p = new URLSearchParams(location.search), q = p.get("src");
+    if(q && /^[\w-]{1,40}$/.test(q)) src = q;
+    ["utm_source","utm_medium","utm_campaign","utm_content","utm_term","sck"].forEach(function(k){
+      var v = p.get(k); if(v && v.length <= 200) extra += "&" + k + "=" + encodeURIComponent(v);
+    });
+  }catch(e){}
+  var PLANO = { mensal:["Mensal",37], trimestral:["Trimestral",81], anual:["Anual",204] };
+  $$("a[data-plan]").forEach(function(a){
+    a.href = a.href + (a.href.indexOf("?") > -1 ? "&" : "?") + "src=" + encodeURIComponent(src) + extra;
+    a.addEventListener("click", function(){
+      var pl = PLANO[a.dataset.plan];
+      if(pl && window.fbq) fbq("trackCustom", "CliquePlano", {plano: pl[0], value: pl[1], currency: "BRL"});
+    });
+  });
 })();
 
 /* ── versão dinâmica (mesma fonte do download e do manual) ── */

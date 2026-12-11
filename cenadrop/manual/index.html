@@ -500,6 +500,17 @@ html[data-rota=flow] .toc a.so-vids, html[data-rota=vids] .toc a.so-flow{opacity
 .no-js [data-reveal]{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.bg__glow{animation:none}[data-reveal]{opacity:1;transform:none}html{scroll-behavior:auto}}
 </style>
+<!-- Meta Pixel do CenaDrop (portfólio RN APPS), 11/12/26. Só dispara em cenadrop.com.br (a mesma pasta também responde em outro domínio).
+     NÃO disparar Purchase aqui: a compra já é enviada pela Hotmart. -->
+<script>
+(function(){
+  if(!/(^|\.)cenadrop\.com\.br$/.test(location.hostname)) return;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init','1191264996664048');
+  fbq('track','PageView');
+})();
+</script>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1191264996664048&ev=PageView&noscript=1"></noscript>
 </head>
 <body class="no-js">
 <div class="bg" aria-hidden="true"><div class="bg__glow"></div><div class="bg__grid"></div><div class="bg__noise"></div></div>
