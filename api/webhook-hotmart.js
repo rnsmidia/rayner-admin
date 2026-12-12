@@ -327,8 +327,12 @@ async function handleCombo(res, event, data) {
 //   renovação → estende a chave mais recente do e-mail: validade = max(validade, agora) + 12 meses (sem chave → cria)
 //   bump/avulso → idempotente pela transação; gera chave E360-XXXX-XXXX (12 meses) e:
 //     com conta → liga na conta (status ativa) + recalcularAcesso
-//     sem conta, avulso → cria conta "só plugins" (pacote_narrativa=false) e manda UM e-mail com login+senha+chave
-//     sem conta, bump → chave 'pendente' (o Narrativa da mesma compra cria a conta e liga a chave sozinho)
+//     sem conta (avulso OU bump) → cria conta "só plugins" (pacote_narrativa=false) e manda UM e-mail com login+senha+chave.
+//       Bump também: desde 12/12/26 o bump aparece no checkout do CenaDrop, onde NÃO vem Narrativa junto (antes ficava
+//       'pendente' esperando uma conta que nunca chegava). Quando vem no checkout do Narrativa, qualquer ordem dá certo:
+//       Espelho antes → o provisionarNarrativa acha a conta só-plugins, liga o pacote e manda "liberado na conta";
+//       Narrativa antes → o Espelho acha a conta e só ativa. Chegada simultânea → e-mail é UNIQUE, um insert falha,
+//       500, a Hotmart reenvia e o reenvio cai no caminho de conta existente.
 // Cancelada/reembolsada/chargeback → revoga SÓ a chave dessa transação e recalcula (não mexe no Narrativa360).
 // Protesto (pedido de reembolso) e boleto expirado NÃO revogam.
 // Erro → 500 pra Hotmart reenviar (tudo idempotente).
@@ -482,12 +486,12 @@ async function handleEspelho360(res, event, data) {
       const origemChave = oferta === 'renovacao' ? 'renovacao' : oferta;
       let userId = conta ? conta.id : null, status = conta ? 'ativa' : 'pendente', senha = null, caminho;
 
-      if (!conta && oferta !== 'bump') {
+      if (!conta) {
         const nova = await criarContaSoPlugins(supabase, { email, name: nome, phone: buyer.phone || buyer.checkout_phone || '', origin: E360_PLUGIN });
         userId = nova.id; status = 'ativa'; senha = nova.password || null;
         caminho = 'conta-nova';
       } else {
-        caminho = conta ? 'conta-existente' : 'pendente-bump';
+        caminho = 'conta-existente';
       }
 
       const { error } = await supabase.from('narrativa_plugin_chaves').insert({
@@ -500,10 +504,8 @@ async function handleEspelho360(res, event, data) {
       const vars = { PRIMEIRO_NOME: primeiro, EMAIL: email, CHAVE: chave, VALIDADE: e360Data(validade), LINK_ACESSO: 'https://narrativaia.com.br' };
       if (caminho === 'conta-nova')
         await e360Email('espelho360/boas-vindas', email, '🪞 Seu Espelho360 está pronto — acesso ao Narrativa 360', { ...vars, SENHA: senha || '(use a sua senha atual)' });
-      else if (caminho === 'conta-existente')
-        await e360Email('espelho360/ativado', email, '🪞 Espelho360 ativado na sua conta', vars);
       else
-        await e360Email('espelho360/pendente', email, '🪞 Seu Espelho360 está garantido', vars);
+        await e360Email('espelho360/ativado', email, '🪞 Espelho360 ativado na sua conta', vars);
 
       console.log(`[Espelho360] ${origemChave} ${email}: ${chave} (${caminho}, ${status}) até ${validade.toISOString()}`);
       return res.status(200).json({ ok: true, chave, status, caminho, origem: origemChave });
