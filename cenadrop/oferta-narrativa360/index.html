@@ -105,10 +105,13 @@ h1 em{font-style:normal;background:var(--marca-grad);-webkit-background-clip:tex
   if(!/(^|\.)cenadrop\.com\.br$/.test(location.hostname)) return;
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
   fbq('init','1191264996664048');
+  fbq('init','1069447529502425');   // 11/12/26: pixel do Narrativa 360 junto (oferta do Narrativa). PageView vai pros dois.
   fbq('track','PageView');
+  fbq('trackSingle','1069447529502425','ViewContent',{content_name:'Narrativa 360',currency:'BRL'});
+  // Sem CliquePlano aqui: os botões "Sim/Não" ficam DENTRO do iframe da Hotmart (funil), a página não enxerga o clique.
 })();
 </script>
-<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1191264996664048&ev=PageView&noscript=1"></noscript>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1191264996664048&ev=PageView&noscript=1"><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1069447529502425&ev=PageView&noscript=1"></noscript>
 </head>
 <body>
 <main class="wrap">
