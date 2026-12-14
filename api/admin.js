@@ -348,7 +348,7 @@ module.exports = async function handler(req, res) {
         const l = linha_tempo && linha_tempo[linha_tempo.length - 1];
         if (!l || !l.c) return null;
         const r = { lote: l.id, ini: l.ini, fim: l.fim || null, fimMotivo: l.fimMotivo || '', plat: l.plat, modo: l.modo, total: l.total, enviadas: 0, prontas: 0, baixadas: 0, falhas: 0, esperando: 0, parado: l.parado || null };
-        Object.values(l.c).forEach(c => { const env = c.e || c.e2; if (env) r.enviadas++; if (c.p) r.prontas++; if (c.b) r.baixadas++; if (c.f && !c.p && !c.b) r.falhas++; if (env && !c.p && !c.b && !c.f) r.esperando++; });
+        Object.values(l.c).forEach(c => { const env = c.e || c.e2; if (c.sc) r.soCaixa = (r.soCaixa || 0) + 1; if (env) r.enviadas++; if (c.p) r.prontas++; if (c.b) r.baixadas++; if (c.f && !c.p && !c.b) r.falhas++; if (env && !c.p && !c.b && !c.f) r.esperando++; });
         return r;
       })();
       const cdResumo = (lista) => {
@@ -370,6 +370,8 @@ module.exports = async function handler(req, res) {
           const hm = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
           out.push(`Fila do Google parada: nenhuma cena pronta${df.parado && df.parado.desde ? ' desde ' + hm(df.parado.desde) : ''}${df.parado && df.parado.esperando ? ' com ' + df.parado.esperando + ' esperando' : ''} — não é a extensão travada; olhar a linha do tempo.`);
         }
+        // 11/12/26 (D-KNSM): o envio contou só pela caixa vazia do Flow — nenhum pedido de geração saiu na rede
+        if (tem(/só a caixa esvaziou/) || df.soCaixa) out.push(`O Flow aceitou o texto mas NÃO mandou o pedido pro Google${df.soCaixa ? ' em ' + df.soCaixa + ' envio(s) do lote #' + df.lote : ''} (só a caixa esvaziou) — pedir 1 teste à mão no Flow; se à mão também não sair, é o Google segurando os pedidos da conta.`);
         if (df.total) out.push(`Lote #${df.lote}: enviadas ${df.enviadas || 0}/${df.total} · prontas ${df.prontas || 0} · baixadas ${df.baixadas || 0} · falhas ${df.falhas || 0}${df.fim ? ' (' + (df.fimMotivo || 'fim') + ')' : ' (em andamento)'}.`);
         return out.join(' ');
       };
