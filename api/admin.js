@@ -354,6 +354,11 @@ module.exports = async function handler(req, res) {
       const cdResumo = (lista) => {
         const tem = (re) => lista.some(e => re.test(e.codigo));
         const out = [];
+        // 15/12/26 — agente do Flow ligado: o texto vira conversa e nenhum pedido normal sai. Versões até a 11.0.5 não têm o código
+        // próprio, mas mandam o "Pensando…" que o Flow mostrou.
+        const agente = tem(/agente do Flow ligado|aviso do Flow: (Pensando|A pensar|Thinking)/i);
+        if (agente) out.push('Modo AGENTE do Flow ligado — não é bloqueio do Google. Pedir pra desligar: a chave do agente na caixa de texto do Flow; se ela não aparecer, engrenagem (embaixo, à esquerda) › Geral › "Usar o novo agente do Flow", e F5.');
+        if (tem(/tutorial do Flow aberto/)) out.push('O tutorial do Flow estava aberto por cima da página — terminar ou pular o tutorial e clicar em Iniciar.');
         // 06/10/26 — a extensão manda "Nome · userAgent". Brave/Edge/Opera… = causa comum de "atividade incomum" (caso Marcelo)
         const navNome = String(body.navegador || '').split(' · ')[0];
         if (navNome && !/^Google Chrome$|^Mozilla|^desconhecido$/.test(navNome)) out.push(`⚠️ Navegador: ${navNome} — NÃO é o Google Chrome. Causa comum de "atividade incomum": pedir pra usar o Chrome (ou, no Brave, desligar o escudo na aba).`);
@@ -362,7 +367,7 @@ module.exports = async function handler(req, res) {
         // AUDIO_FILTERED = áudio barrado pelo filtro do Google: falha técnica, sem custo, recuperável — NÃO é política (05/10/26)
         if (tem(/AUDIO_FILTERED/)) out.push('Áudio barrado pelo filtro do Google (falha técnica, sem custo — reenviar a cena costuma resolver; não é política).');
         if (lista.some(e => /REFUSED|POLICY|FILTER|SAFETY|pol[ií]tica/i.test(e.codigo) && !/AUDIO_FILTERED/.test(e.codigo))) out.push('Recusa por política: texto de alguma cena — corrigir a cena (não é bug).');
-        if (tem(/editor|button|bot[aã]o|no editor/i)) out.push('Tela do Flow não estava pronta/mudou na hora do envio (F5 na aba; se repetir, olhar o log).');
+        if (!agente && tem(/editor|button|bot[aã]o|no editor/i)) out.push('Tela do Flow não estava pronta/mudou na hora do envio (F5 na aba; se repetir, olhar o log).');
         if (tem(/download/i)) out.push('Falha no download do arquivo pronto.');
         // 09/10/26 — TRI-001: fila do Google parada (nada fica pronto) — a extensão manda o desfecho do lote junto
         const df = desfecho || {};
@@ -371,7 +376,7 @@ module.exports = async function handler(req, res) {
           out.push(`Fila do Google parada: nenhuma cena pronta${df.parado && df.parado.desde ? ' desde ' + hm(df.parado.desde) : ''}${df.parado && df.parado.esperando ? ' com ' + df.parado.esperando + ' esperando' : ''} — não é a extensão travada; olhar a linha do tempo.`);
         }
         // 11/12/26 (D-KNSM): o envio contou só pela caixa vazia do Flow — nenhum pedido de geração saiu na rede
-        if (tem(/só a caixa esvaziou/) || df.soCaixa) out.push(`O Flow aceitou o texto mas NÃO mandou o pedido pro Google${df.soCaixa ? ' em ' + df.soCaixa + ' envio(s) do lote #' + df.lote : ''} (só a caixa esvaziou) — pedir 1 teste à mão no Flow; se à mão também não sair, é o Google segurando os pedidos da conta.`);
+        if (!agente && (tem(/só a caixa esvaziou/) || df.soCaixa)) out.push(`O Flow aceitou o texto mas NÃO mandou o pedido pro Google${df.soCaixa ? ' em ' + df.soCaixa + ' envio(s) do lote #' + df.lote : ''} (só a caixa esvaziou) — pedir 1 teste à mão no Flow; se à mão também não sair, é o Google segurando os pedidos da conta.`);
         if (df.total) out.push(`Lote #${df.lote}: enviadas ${df.enviadas || 0}/${df.total} · prontas ${df.prontas || 0} · baixadas ${df.baixadas || 0} · falhas ${df.falhas || 0}${df.fim ? ' (' + (df.fimMotivo || 'fim') + ')' : ' (em andamento)'}.`);
         return out.join(' ');
       };
