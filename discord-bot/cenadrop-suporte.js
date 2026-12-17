@@ -138,7 +138,9 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
   const FILA_PADRAO = Object.keys(FILAS)[0];
   const FORUNS_CHAMADOS = new Set(Object.values(FILAS).map((f) => f.chamados));
   const TAG = cfg.produto === 'cenadrop' ? '[Suporte]' : `[Suporte ${cfg.produto}]`;
-  const PRODUTOS_TODOS = ['One', 'Multi', 'Narrativa'];
+  // 17/12/26: 'Elo IA' também é ferramenta (quem atende é o Narrativa Bot, na fila do Narrativa)
+  const PRODUTOS_TODOS = ['One', 'Multi', 'Narrativa', 'Elo IA'];
+  const NOME_PRODUTO = { One: 'CenaDrop One', Multi: 'CenaDrop Multi', Narrativa: 'Narrativa IA', 'Elo IA': 'Elo IA' };
   const EQUIPES = [cfg.equipe, 'Equipe CenaDrop', 'Equipe Narrativa', 'Equipe A Sala'];   // nomes antigos: posts de antes d'A SALA
   let KB_NORM = prepararBase(cfg.kbArquivo || []);
   const procurar = (titulo, corpo, assunto) => procurarEm(KB_NORM, titulo, corpo, assunto);
@@ -236,7 +238,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
         thread_id: thread.id, staff_thread_id: staffId, canal: 'discord', produto: cfg.produto, ferramenta: ferramentaDe(codigos), sugestoes_ia: sugestoes,
         aberto_em: thread.createdAt?.toISOString(), resolvido_em: new Date().toISOString(), resolvido_por: resolvidoPor,
         cliente_discord_id: dono, cliente_nome: owner?.username || null,
-        assunto: thread.appliedTags.map((id) => nomeTag(thread.parent, id)).find((n) => n && !NAO_ASSUNTO.includes(n)) || null,
+        assunto: assuntoDe(thread) || null,
         titulo: thread.name, problema: inicial?.content || null, conversa,
         resposta_equipe: conversa.filter((c) => c.quem === 'equipe').map((c) => c.texto).join('\n\n') || null,
         respostas_bot: [...respostasBot], diag_codigos: codigos, diag_resumo: diagResumo,
@@ -268,7 +270,15 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
   const nomeTag = (forum, id) => forum.availableTags.find((t) => t.id === id)?.name;
   const STATUS = ['Na fila', 'Em atendimento', 'Resolvido', 'Bot respondeu'];
   const NAO_ASSUNTO = [...STATUS, ...PRODUTOS_TODOS];
-  const tagsProduto = (th) => th.appliedTags.map((id) => nomeTag(th.parent, id)).filter((n) => PRODUTOS_TODOS.includes(n));
+  // "Elo IA" é a escolha mais específica: marcada junto com outra ferramenta, vale ela (senão 2 bots atenderiam o mesmo post)
+  const tagsProduto = (th) => {
+    const t = th.appliedTags.map((id) => nomeTag(th.parent, id)).filter((n) => PRODUTOS_TODOS.includes(n));
+    return t.includes('Elo IA') ? ['Elo IA'] : t;
+  };
+  const temStatus = (th, ...quais) => th.appliedTags.some((id) => quais.includes(nomeTag(th.parent, id)));
+  // assunto do post; num post do Elo IA o assunto é o próprio Elo (é a etiqueta dele no Staff e na base)
+  const assuntoDe = (th) => (tagsProduto(th).includes('Elo IA') ? 'Elo IA'
+    : th.appliedTags.map((id) => nomeTag(th.parent, id)).find((n) => n && !NAO_ASSUNTO.includes(n)));
   // este post é deste bot? (com etiqueta de ferramenta: só a minha · sem etiqueta: só o roteador)
   const ehMeu = (th) => { const t = tagsProduto(th); return t.length ? t.some((n) => cfg.etiquetasProduto.includes(n)) : !!cfg.roteador; };
   const produtoDoCodigo = (codigo) => (cfg.produto === 'narrativa' ? 'Narrativa' : /^M-/.test(codigo || '') ? 'Multi' : 'One');
@@ -352,12 +362,21 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
       if (depois.parentId !== SUPORTE) return;
       const minhaAntes = tagsProduto(antes).some((n) => cfg.etiquetasProduto.includes(n));
       const minhaAgora = tagsProduto(depois).some((n) => cfg.etiquetasProduto.includes(n));
-      if (minhaAntes || !minhaAgora || chamados.has(depois.id)) return;
+      // post que entrou na fila SEM ferramenta e agora ganhou uma → vai pra fila certa
+      if (chamados.has(depois.id)) {
+        const agora = tagsProduto(depois);
+        if (cfg.roteador && agora.length && !tagsProduto(antes).length) await ferramentaChegouDepois(depois, agora);
+        return;
+      }
+      if (minhaAntes || !minhaAgora) return;
       const msgs = await depois.messages.fetch({ limit: 30 });
       if (msgs.some((m) => m.author.id === client.user.id && !m.content.startsWith(PERGUNTA))) return;   // já atendi
       const inicial = await depois.fetchStarterMessage().catch(() => null);
       if (!inicial || inicial.author.bot) return;
-      await novoPost(depois, inicial);
+      if (temStatus(depois, 'Na fila', 'Em atendimento')) {   // já esperava na fila de outra ferramenta: não volta pro começo
+        await abrirChamado(depois, await client.users.fetch(depois.ownerId));
+      } else await novoPost(depois, inicial, await respostasDoDono(depois));
+      await repassarAnteriores(depois);
     } catch (err) {
       console.error(`${TAG} threadUpdate:`, err.message);
     }
@@ -365,18 +384,110 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
 
   const PERGUNTA = '🧭';
   async function aplicarProduto(thread, nome) {
-    const id = tagsDe(thread.parent)[nome];
+    const tags = tagsDe(thread.parent);
+    const id = tags[nome] || (nome === 'Elo IA' ? tags.Narrativa : null);
     if (!id) return;
     const atuais = thread.appliedTags.filter((t) => !PRODUTOS_TODOS.includes(nomeTag(thread.parent, t)));
     await thread.setAppliedTags([id, ...atuais].slice(0, 5));
   }
+
+  // ── 17/12/26: o aluno pode responder por TEXTO em vez de clicar (antes ninguém lia e o post ficava parado) ──
+  // Só decide quando UMA ferramenta é citada. "CenaDrop" sozinho não diz se é One ou Multi → null.
+  function ferramentaNoTexto(texto) {
+    const bruto = (texto || '').toUpperCase();
+    const codigos = new Set([...bruto.matchAll(/\b([DMN])-[A-Z2-9]{4}\b/g)].map((m) => ({ D: 'One', M: 'Multi', N: 'Narrativa' }[m[1]])));
+    if (codigos.size) return codigos.size === 1 ? [...codigos][0] : null;
+    const t = norm(texto);
+    const achou = new Set();
+    if (/\belo\b|\beloia\b/.test(t)) achou.add('Elo IA');
+    if (/\bnarrativa\b/.test(t)) achou.add('Narrativa');
+    if (/\bmulti\b|\bmulti ?contas?\b/.test(t)) achou.add('Multi');
+    if (/\bone\b|\bextensao\b/.test(t)) achou.add('One');
+    if (!achou.has('One') && !achou.has('Multi') && /\bcena ?drop\b/.test(t)) achou.add('CenaDrop?');
+    if (achou.has('Elo IA')) achou.delete('Narrativa');   // "o Elo IA do Narrativa" = Elo IA (a fila é a mesma)
+    const unico = achou.size === 1 ? [...achou][0] : null;
+    return unico === 'CenaDrop?' ? null : unico;
+  }
+  async function marcarPergunta(thread, nome) {   // a pergunta vira "Ferramenta: X ✅" e perde os botões
+    const msgs = await thread.messages.fetch({ limit: 50 }).catch(() => null);
+    const p = msgs?.find((m) => m.author.id === client.user.id && m.content.startsWith(PERGUNTA) && m.components?.length);
+    if (p) await p.edit({ content: `${PERGUNTA} Ferramenta: **${NOME_PRODUTO[nome]}** ✅`, components: [] }).catch(() => {});
+  }
+  // o que o dono escreveu no post depois da 1ª mensagem (vai junto na busca da base e no chamado)
+  async function mensagensDoDono(thread) {
+    const dono = await donoDe(thread);
+    const msgs = await thread.messages.fetch({ limit: 50 });
+    return [...msgs.values()].filter((m) => m.author.id === dono && m.id !== thread.id).sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+  }
+  const respostasDoDono = async (thread) => (await mensagensDoDono(thread)).map((m) => m.content).filter(Boolean).join('\n');
+  // o chamado nasce só com a 1ª mensagem: leva pro Staff o que o aluno escreveu/anexou antes de ele existir
+  async function repassarAnteriores(thread) {
+    const c = chamados.get(thread.id);
+    if (!c) return;
+    const antes = (await mensagensDoDono(thread)).filter((m) => m.createdTimestamp < (c.desde || 0)).slice(-10);
+    if (!antes.length) return;
+    const st = await client.channels.fetch(c.staffId);
+    for (const m of antes) {
+      await st.send({
+        content: `**🙋 Cliente (antes do chamado):** ${m.content || ''}`.slice(0, 2000),
+        files: [...m.attachments.values()].map((a) => ({ attachment: a.url, name: a.name })),
+        allowedMentions: { parse: [] },
+      });
+    }
+  }
+  // Post que entrou na fila sem ferramenta e depois ganhou uma: sai da fila provisória sem avisar "resolvido" ao aluno
+  async function ferramentaChegouDepois(thread, nomes) {
+    const c = chamados.get(thread.id);
+    const meu = nomes.find((n) => FILAS[n]);
+    const st = await client.channels.fetch(c.staffId).catch(() => null);
+    if (meu && meu === (c.fila || FILA_PADRAO)) { if (st) await st.send(`🧭 O aluno confirmou a ferramenta: **${NOME_PRODUTO[meu]}**.`); return; }
+    chamados.delete(thread.id);
+    doStaff.delete(c.staffId);
+    const card = c.cardId ? await thread.messages.fetch(c.cardId).catch(() => null) : null;
+    if (card) await card.delete().catch(() => {});
+    if (st) {
+      await marcarStatus(st, 'Resolvido');
+      await st.send(`↪️ A ferramenta é **${NOME_PRODUTO[nomes[0]]}**: o caso continua na fila dela. Este chamado foi fechado sem avisar o aluno.`);
+      await st.setArchived(true).catch(() => {});
+    }
+    if (meu) { await abrirChamado(thread, await client.users.fetch(await donoDe(thread))); await repassarAnteriores(thread); }
+    await atualizarFila();   // ferramenta de outro bot: ele abre o chamado dele pelo threadUpdate
+  }
+
+  // Ninguém escolheu a ferramenta em 30 min: título/texto citam uma só → vai pra ela; senão → fila do One, com aviso ao Staff
+  const PRAZO_FERRAMENTA = 30 * 60 * 1000;
+  const SEM_FERRAMENTA_DESDE = Date.parse('2026-12-16T03:00:00Z');   // posts de antes não são puxados sozinhos
+  let conferindo = false;
+  async function semFerramenta() {
+    if (!cfg.roteador || conferindo) return;
+    conferindo = true;
+    try {
+      const forum = await client.channels.fetch(SUPORTE);
+      const { threads } = await forum.threads.fetchActive();
+      for (const th of threads.values()) {
+        if (th.parentId !== SUPORTE || chamados.has(th.id) || tagsProduto(th).length || temStatus(th, 'Resolvido', 'Na fila', 'Em atendimento')) continue;
+        if (th.createdTimestamp < SEM_FERRAMENTA_DESDE || Date.now() - th.createdTimestamp < PRAZO_FERRAMENTA) continue;
+        try {
+          const dono = await client.users.fetch(await donoDe(th));
+          if (dono.bot) continue;
+          const inicial = await th.fetchStarterMessage().catch(() => null);
+          const nome = ferramentaNoTexto(`${th.name}\n${inicial?.content || ''}\n${await respostasDoDono(th)}`);
+          if (nome) { await marcarPergunta(th, nome); await aplicarProduto(th, nome); continue; }
+          await abrirChamado(th, dono, { ferramentaNaoEscolhida: true });
+          await repassarAnteriores(th);
+        } catch (err) { console.error(`${TAG} sem ferramenta (${th.id}):`, err.message); }
+      }
+    } catch (err) { console.error(`${TAG} sem ferramenta:`, err.message); }
+    finally { conferindo = false; }
+  }
   async function perguntarProduto(thread) {
     await thread.send({
-      content: `${PERGUNTA} <@${thread.ownerId}>, de qual ferramenta é a sua dúvida? Assim o seu post vai direto pra equipe certa.`,
+      content: `${PERGUNTA} <@${thread.ownerId}>, de qual ferramenta é a sua dúvida? Toque no botão ou escreva o nome aqui.`,
       components: [new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId('prod:One').setStyle(ButtonStyle.Secondary).setLabel('CenaDrop One (extensão)').setEmoji('🧩'),
         new ButtonBuilder().setCustomId('prod:Multi').setStyle(ButtonStyle.Secondary).setLabel('CenaDrop Multi (programa)').setEmoji('🖥️'),
         new ButtonBuilder().setCustomId('prod:Narrativa').setStyle(ButtonStyle.Secondary).setLabel('Narrativa IA').setEmoji('📝'),
+        new ButtonBuilder().setCustomId('prod:Elo IA').setStyle(ButtonStyle.Secondary).setLabel('Elo IA').setEmoji('⚡'),
       )],
       allowedMentions: { users: [thread.ownerId] },
     });
@@ -389,22 +500,29 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
         return inter.reply({ content: 'Só quem abriu este post escolhe a ferramenta. 🙂', flags: MessageFlags.Ephemeral });
       }
       const nome = inter.customId.slice(5);
-      await inter.update({ content: `${PERGUNTA} Ferramenta: **${nome === 'One' ? 'CenaDrop One' : nome === 'Multi' ? 'CenaDrop Multi' : 'Narrativa IA'}** ✅`, components: [] });
+      if (chamados.has(thread.id) && chamados.get(thread.id).status !== 'fila') {
+        return inter.reply({ content: 'A equipe já está cuidando do seu caso. 💬', flags: MessageFlags.Ephemeral });
+      }
+      await inter.update({ content: `${PERGUNTA} Ferramenta: **${NOME_PRODUTO[nome]}** ✅`, components: [] });
       await aplicarProduto(thread, nome);   // o threadUpdate do bot dono faz o resto
     } catch (err) { console.error(`${TAG} escolher ferramenta:`, err.message); }
   });
 
-  async function novoPost(thread, inicial) {
+  const atendidos = new Set();   // threadCreate e threadUpdate podem chegar juntos: só um atende
+  async function novoPost(thread, inicial, extra = '') {
+    if (atendidos.has(thread.id)) return;
+    atendidos.add(thread.id);
+    const corpo = `${inicial?.content || ''}\n${extra}`.trim();
     try {
       const dono = await client.users.fetch(thread.ownerId);
       // já veio com o código do diagnóstico → é técnico, a base não resolve: direto pra fila
-      if (cfg.diag && PADRAO_DIAG.test(`${thread.name} ${inicial?.content || ''}`)) {
+      if (cfg.diag && PADRAO_DIAG.test(`${thread.name} ${corpo}`)) {
         await abrirChamado(thread, dono);
         await logStaff(`📝 Post novo no #suporte com código → direto pra fila · "${thread.name}"`);
         return;
       }
-      const assunto = thread.appliedTags.map((id) => nomeTag(thread.parent, id)).find((n) => n && !NAO_ASSUNTO.includes(n));
-      const achados = procurar(thread.name, inicial?.content || '', assunto);
+      const assunto = assuntoDe(thread);
+      const achados = procurar(thread.name, corpo, assunto);
       const embeds = achados.length
         ? achados.map((e) => ({
           title: `💡 ${e.pergunta}`.slice(0, 256), description: e.resposta.slice(0, 4000), color: COR,
@@ -425,6 +543,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
       await abrirChamado(thread, dono, { modo: 'bot', botResumo });
       await logStaff(`📝 Post novo no #suporte · ${assunto || 'sem assunto'} · "${thread.name}" · ${achados.length ? `respondido com: ${achados.map((e) => e.id).join(', ')}` : 'sem resposta pronta'}`);
     } catch (err) {
+      atendidos.delete(thread.id);
       console.error(`${TAG} novo post:`, err);
     }
   }
@@ -561,12 +680,12 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     return null;
   }
 
-  async function abrirChamado(thread, user, { codigoDado = null, modo = 'fila', botResumo = null } = {}) {
+  async function abrirChamado(thread, user, { codigoDado = null, modo = 'fila', botResumo = null, ferramentaNaoEscolhida = false } = {}) {
     const ehBot = modo === 'bot';
     const filaNome = filaDoPost(thread, codigoDado || thread.name.match(PADRAO_DIAG)?.[0]);
     const card = ehBot ? null : await thread.send({ embeds: [cartao('fila', naFila(filaNome).length + 1)] });
     // diagnóstico só faz sentido em problema técnico — dúvida de licença/plano não precisa
-    const assuntoTag = thread.appliedTags.map((id) => nomeTag(thread.parent, id)).find((n) => n && !NAO_ASSUNTO.includes(n));
+    const assuntoTag = assuntoDe(thread);
     // o D-XXXX é da extensão CenaDrop: Elo IA e Narrativa não têm esse diagnóstico
     const inicialTxt = (await thread.fetchStarterMessage().catch(() => null))?.content || '';
     const tecnico = ehTecnico(assuntoTag, `${thread.name} ${inicialTxt}`);
@@ -575,6 +694,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     const recente = !jaTem && cfg.diag && cfg.diagRecente ? await cfg.diagRecente(user.id, db).catch(() => null) : null;
     if (ehBot) { /* aluno ainda não pediu a equipe: nada de cartão/pedido de código no post */ }
     else if (jaTem && !codigoDado) await thread.send({ embeds: [{ description: `✅ Recebemos o seu diagnóstico **${jaTem}** — ele já vai junto pra equipe.`, color: 0x22C55E }] });
+    else if (ferramentaNaoEscolhida) await thread.send({ embeds: [{ description: 'Seu post já está na fila da equipe. Se puder, diga de qual ferramenta é a dúvida (**CenaDrop One**, **CenaDrop Multi**, **Narrativa** ou **Elo IA**): ajuda a equipe a responder mais rápido.', color: 0x3B82F6 }] });
     else if (tecnico && !jaTem && !recente && cfg.diag && cfg.pedirDiag) await thread.send({ embeds: [EMBED_DIAG] });
     const criado = Date.now();
     const conta = await contaDoAluno(user.id);
@@ -582,7 +702,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     const diag = await diagnostico(codigo);
     const inicial = await thread.fetchStarterMessage().catch(() => null);
     const descricao = codigoDado ? `🩺 Chamado aberto pelo bot a partir do diagnóstico ${codigoDado} (o aluno não abriu post).${diag?.mensagem ? `\n\n**Recado do aluno:** "${diag.mensagem}"` : ''}` : inicial?.content;
-    const assunto = thread.appliedTags.map((id) => nomeTag(thread.parent, id)).find((n) => n && !NAO_ASSUNTO.includes(n));
+    const assunto = assuntoDe(thread);
     const anexos = inicial ? [...inicial.attachments.values()].map((a) => a.url) : [];
 
     const staffForum = await client.channels.fetch(FILAS[filaNome].chamados);
@@ -600,6 +720,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
           description: (descricao || '(sem texto)').slice(0, 3500),
           color: 0xEAB308,
           fields: [
+            ...(ferramentaNaoEscolhida ? [{ name: '🧭 Ferramenta não escolhida', value: 'O aluno não disse de qual ferramenta é. Pergunte aqui, ou coloque a etiqueta certa no post dele: o caso muda de fila sozinho.', inline: false }] : []),
             { name: 'Cliente', value: `**${user.username}** \`${user.id}\``, inline: true },
             { name: 'Assunto', value: assunto || '—', inline: true },
             { name: conta.campo, value: conta.texto, inline: false },
@@ -616,7 +737,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     });
     const cliente = user.username;
     donos.set(thread.id, user.id);
-    chamados.set(thread.id, { staffId: staff.id, cardId: card ? card.id : null, status: ehBot ? 'bot' : 'fila', criado, titulo: thread.name, cliente, fila: filaNome });
+    chamados.set(thread.id, { staffId: staff.id, cardId: card ? card.id : null, status: ehBot ? 'bot' : 'fila', criado, titulo: thread.name, cliente, fila: filaNome, desde: Date.now() });
     anotarCodigo(thread.id, codigo);
     doStaff.set(staff.id, thread.id);
     if (codigo && cfg.diag) await ligarCartaoDiag(codigo, staff.id);
@@ -637,7 +758,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     c.cardId = card.id;
     cartaoTexto.set(card.id, cartao('fila', posicao(cid)).title);
     // pede o código só se for técnico e ainda não veio
-    const assuntoTag = th.appliedTags.map((id) => nomeTag(th.parent, id)).find((n) => n && !NAO_ASSUNTO.includes(n));
+    const assuntoTag = assuntoDe(th);
     const inicialTxt = (await th.fetchStarterMessage().catch(() => null))?.content || '';
     const tecnico = ehTecnico(assuntoTag, `${th.name} ${inicialTxt}`);
     if (tecnico && cfg.diag && cfg.pedirDiag && !(codigosDe.get(cid)?.size) && !(await procurarCodigo(th))) await th.send({ embeds: [EMBED_DIAG] });
@@ -996,6 +1117,18 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     return thread.id;
   }
 
+  // Equipe escreveu num chamado que não está aberto: antes a mensagem sumia calada. `//` é nota e `!` é comando: sem aviso.
+  async function avisarNaoEnviada(msg, txt) {
+    if (txt.startsWith('//') || txt.startsWith('!') || msg.channel.ownerId !== client.user.id) return;
+    if (!temStatus(msg.channel, 'Resolvido')) {
+      await msg.reply({ content: '⚠️ **Esta mensagem não foi enviada ao aluno.** O bot ainda está ligando ou não achou o chamado aberto. Espere 1 minuto e mande de novo.', allowedMentions: { parse: [] } });
+      return;
+    }
+    const ini = await msg.channel.fetchStarterMessage().catch(() => null);
+    const post = ini?.embeds?.[0]?.footer?.text?.match(/^ref:(\d+):/)?.[1];
+    await msg.reply({ content: `⚠️ **Chamado fechado: esta mensagem não foi enviada ao aluno.**${post ? ` Pra falar com ele, escreva direto no post: ${linkThread(GUILD_ID, post)}` : ''}`, allowedMentions: { parse: [] } });
+  }
+
   // ── 3/4. repasse de mensagens ─────────────────────────────────────────────
   client.on('messageCreate', async (msg) => {
     if (msg.author.bot || !msg.channel.isThread?.()) return;
@@ -1003,8 +1136,8 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
       // Staff → cliente
       if (FORUNS_CHAMADOS.has(msg.channel.parentId)) {
         const cid = doStaff.get(msg.channel.id);
-        if (!cid) return;
         const txt = msg.content.trim();
+        if (!cid) return avisarNaoEnviada(msg, txt);
         if (txt.startsWith('//')) return msg.react('📝').catch(() => {});
         if (txt.toLowerCase() === '!resolvido') return resolver(cid, 'equipe');
         await enviarAoCliente(cid, txt, [...msg.attachments.values()].map((a) => ({ attachment: a.url, name: a.name })), msg.author.username);
@@ -1014,6 +1147,16 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
       // cliente → Staff
       if (msg.channel.parentId === SUPORTE) {
         const c = chamados.get(msg.channel.id);
+        // sem ferramenta ainda e o dono respondeu por texto → mesma coisa que clicar no botão
+        if (cfg.roteador && msg.id !== msg.channel.id && (!c || c.status === 'fila') && !tagsProduto(msg.channel).length
+          && !temStatus(msg.channel, 'Resolvido') && msg.author.id === await donoDe(msg.channel)) {
+          const nome = ferramentaNoTexto(msg.content);
+          if (nome) {
+            await marcarPergunta(msg.channel, nome);
+            await aplicarProduto(msg.channel, nome);
+            if (!c || nome !== (c.fila || FILA_PADRAO)) return;   // a fila certa recebe esta mensagem pelo repassarAnteriores
+          }
+        }
         if (!c) {
           if (!ehMeu(msg.channel)) return;   // A SALA: post da outra ferramenta é do outro bot
           // post já resolvido e o dono voltou a escrever → oferece a fila de novo (uma vez)
@@ -1131,6 +1274,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     carregarBase();
     setInterval(carregarBase, 5 * 60 * 1000);
     reconstruir().catch((err) => console.error(`${TAG} reconstruir:`, err));
+    if (cfg.roteador) setInterval(semFerramenta, 5 * 60 * 1000);
     setInterval(() => atualizarFila(), 10 * 60 * 1000); // "esperando há…" do painel
   });
 
@@ -1143,6 +1287,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     ligarCartaoDiag,
     staffDe: (cid) => chamados.get(cid)?.staffId,
     cidDoStaff: (staffId) => doStaff.get(staffId) || null,
+    semFerramenta, ferramentaNoTexto,   // testes
     carregarBase,   // Fase B4: resposta aprovada no #base-narrativa já vale sem esperar os 5 min
   };
 };

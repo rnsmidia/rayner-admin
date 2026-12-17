@@ -374,7 +374,7 @@ if (process.env.NARRATIVA_SUPORTE === '1') {
       canais: { suporte: CH.suporte, faq: CH.faq, ...STAFF_SUP },
       cor: COR,
       equipe: 'Equipe A Sala',
-      etiquetasProduto: ['Narrativa'],   // n'A SALA: só os posts do #suporte com a etiqueta Narrativa
+      etiquetasProduto: ['Narrativa', 'Elo IA'],   // n'A SALA: posts do #suporte com a etiqueta Narrativa ou Elo IA (mesma fila)
       roteador: false,                   // post sem etiqueta é do CenaDrop Bot (deduz pelo código ou pergunta)
       padraoDiag: /\bN-[A-Z2-9]{4}\b/,
       kbArquivo: [],
