@@ -356,9 +356,17 @@ module.exports = async function handler(req, res) {
         const out = [];
         // 15/12/26 — agente do Flow ligado: o texto vira conversa e nenhum pedido normal sai. Versões até a 11.0.5 não têm o código
         // próprio, mas mandam o "Pensando…" que o Flow mostrou.
-        const agente = tem(/agente do Flow ligado|aviso do Flow: (Pensando|A pensar|Thinking)/i);
+        // 18/12/26 (D-67N2): os erros contam o registro INTEIRO, sem data. Se a última linha do aviso é de ANTES do começo do
+        // último lote, o problema já passou (não vale olhar só o desfecho: com o agente ligado o lote nem começa). Na dúvida, avisa.
+        const antesDoLote = (re) => {
+          const ini = desfecho && Number(desfecho.ini), t = linhas.reduce((m, l) => (l.t > m && re.test(l.x) ? l.t : m), 0);
+          return ini && t && t < ini ? t : 0;
+        };
+        const agenteVisto = tem(/agente do Flow ligado|aviso do Flow: (Pensando|A pensar|Thinking)/i);
+        const agenteAntigo = agenteVisto ? antesDoLote(/agente do Flow (est[aá] )?ligado|aviso do Flow:? .{0,3}(Pensando|A pensar|Thinking)/i) : 0;
+        const agente = agenteVisto && !agenteAntigo;
         if (agente) out.push('Modo AGENTE do Flow ligado — não é bloqueio do Google. Pedir pra desligar: a chave do agente na caixa de texto do Flow; se ela não aparecer, engrenagem (embaixo, à esquerda) › Geral › "Usar o novo agente do Flow", e F5.');
-        if (tem(/tutorial do Flow aberto/)) out.push('O tutorial do Flow estava aberto por cima da página — terminar ou pular o tutorial e clicar em Iniciar.');
+        if (tem(/tutorial do Flow aberto/) && !antesDoLote(/tutorial do Flow/i)) out.push('O tutorial do Flow estava aberto por cima da página — terminar ou pular o tutorial e clicar em Iniciar.');
         // 06/10/26 — a extensão manda "Nome · userAgent". Brave/Edge/Opera… = causa comum de "atividade incomum" (caso Marcelo)
         const navNome = String(body.navegador || '').split(' · ')[0];
         if (navNome && !/^Google Chrome$|^Mozilla|^desconhecido$/.test(navNome)) out.push(`⚠️ Navegador: ${navNome} — NÃO é o Google Chrome. Causa comum de "atividade incomum": pedir pra usar o Chrome (ou, no Brave, desligar o escudo na aba).`);
@@ -378,6 +386,7 @@ module.exports = async function handler(req, res) {
         // 11/12/26 (D-KNSM): o envio contou só pela caixa vazia do Flow — nenhum pedido de geração saiu na rede
         if (!agente && (tem(/só a caixa esvaziou/) || df.soCaixa)) out.push(`O Flow aceitou o texto mas NÃO mandou o pedido pro Google${df.soCaixa ? ' em ' + df.soCaixa + ' envio(s) do lote #' + df.lote : ''} (só a caixa esvaziou) — pedir 1 teste à mão no Flow; se à mão também não sair, é o Google segurando os pedidos da conta.`);
         if (df.total) out.push(`Lote #${df.lote}: enviadas ${df.enviadas || 0}/${df.total} · prontas ${df.prontas || 0} · baixadas ${df.baixadas || 0} · falhas ${df.falhas || 0}${df.fim ? ' (' + (df.fimMotivo || 'fim') + ')' : ' (em andamento)'}.`);
+        if (agenteAntigo) out.push(`(O agente do Flow esteve ligado antes, em ${new Date(agenteAntigo).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })} — no último lote não apareceu mais.)`);
         return out.join(' ');
       };
       const meta = {
