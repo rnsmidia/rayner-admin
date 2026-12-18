@@ -9,13 +9,53 @@
   },
   "redirects": [
     {
-      "source": "/academyelite/lista-prioritaria",
-      "destination": "/academyelite/lista",
+      "source": "/elitedarkacademy",
+      "destination": "/academyelite/fora-do-ar.html",
       "permanent": false
     },
     {
-      "source": "/academyelite/lista-prioritaria/",
-      "destination": "/academyelite/lista",
+      "source": "/elitedarkacademy/",
+      "destination": "/academyelite/fora-do-ar.html",
+      "permanent": false
+    },
+    {
+      "source": "/vagaslimitadas",
+      "destination": "/academyelite/fora-do-ar.html",
+      "permanent": false
+    },
+    {
+      "source": "/vagaslimitadas/",
+      "destination": "/academyelite/fora-do-ar.html",
+      "permanent": false
+    },
+    {
+      "source": "/elite-status",
+      "destination": "/academyelite/fora-do-ar.html",
+      "permanent": false
+    },
+    {
+      "source": "/elite-status/",
+      "destination": "/academyelite/fora-do-ar.html",
+      "permanent": false
+    },
+    {
+      "source": "/elite-status.html",
+      "destination": "/academyelite/fora-do-ar.html",
+      "permanent": false
+    },
+    {
+      "source": "/academyelite",
+      "destination": "/academyelite/fora-do-ar.html",
+      "permanent": false
+    },
+    {
+      "source": "/academyelite/",
+      "destination": "/academyelite/fora-do-ar.html",
+      "permanent": false
+    },
+    {
+      "source": "/academyelite/:pagina((?!images/|fora-do-ar\\.html$).+)",
+      "destination": "/academyelite/fora-do-ar.html",
       "permanent": false
     },
     {
