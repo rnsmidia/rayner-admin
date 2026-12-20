@@ -838,7 +838,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     const th = await client.channels.fetch(cid);
     if (th.archived) await th.setArchived(false);
     const dono = await donoDe(th);
-    await th.send({
+    const enviada = await th.send({
       content: `<@${dono}>`, // marca o cliente: o servidor só notifica menções
       embeds: txt ? [{ author: { name: cfg.equipe, icon_url: client.user.displayAvatarURL() }, description: txt.slice(0, 4000), color: COR,
         ...(aprender ? { fields: [{ name: '📚 Pra aprender mais', value: aprender.slice(0, 1024) }] } : {}) }] : [],
@@ -847,6 +847,12 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
       files,
       allowedMentions: { users: [dono] },
     });
+    try { await depoisDeEnviar(cid, th, txt, quem); }
+    catch (err) { err.enviada = enviada.id; throw err; }   // já chegou ao aluno: quem chamou não pode mandar de novo
+    return enviada;
+  }
+
+  async function depoisDeEnviar(cid, th, txt, quem) {
     const c = chamados.get(cid);
     if (c && (c.status === 'fila' || c.status === 'bot')) {
       c.status = 'atendimento';
@@ -1129,8 +1135,99 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     await msg.reply({ content: `⚠️ **Chamado fechado: esta mensagem não foi enviada ao aluno.**${post ? ` Pra falar com ele, escreva direto no post: ${linkThread(GUILD_ID, post)}` : ''}`, allowedMentions: { parse: [] } });
   }
 
+  // ── Rotina da aba DIAGNOSTICOS (19/12/26) ────────────────────────────────────
+  // O script do Mac (triagem/responder.py) NÃO escreve mais no post do aluno: deixa um cartão de PEDIDO no chamado do Staff,
+  // com o token do bot daquela fila, e este motor envia (enviarAoCliente) ou fecha (resolver). Assim fila, cartão, painel e
+  // diagnóstico ficam certos. Rodapé do cartão: `rotina:responder|resolver:<post do aluno>:<última mensagem do aluno, ou 0>`.
+  //   responder → descrição = texto pro aluno · resolver → descrição = a última mensagem INTEIRA do aluno, em que ele confirma que resolveu
+  // Quem pode pedir: SÓ mensagem deste próprio bot, sem webhook e sem texto solto. O que o aluno escreve chega ao Staff sempre
+  // como texto (`content`), nunca como rodapé de cartão. Resultado no rodapé: rotina:ok:<msg> · :recusado · :erro[:<msg>] · :fechando
+  const PEDIDO = /^rotina:(responder|resolver):(\d+|mail:[0-9a-f-]+):(\d+)$/;
+  const PEDIDO_VALE = 45 * 1000;             // bot religando não atende pedido velho: o script já avisou que não saiu
+  const QUEM_ROTINA = 'rotina DIAGNOSTICOS';
+  const pedidosVistos = new Set(), pedidoEmCurso = new Set();
+  const pedidoDaRotina = (msg) => (msg.author?.id === client.user.id && !msg.webhookId && !msg.content && msg.embeds?.length === 1
+    && FORUNS_CHAMADOS.has(msg.channel?.parentId) ? (msg.embeds[0].footer?.text || '').match(PEDIDO) : null);
+  const umaLinha = (t) => norm(t).replace(/\s+/g, ' ').trim();
+
+  // devolve o motivo da recusa, ou null se pode seguir
+  async function motivoParaRecusar(msg, [, acao, cidPedido, ultimaLida], texto) {
+    if (Date.now() - msg.createdTimestamp > PEDIDO_VALE) return 'o pedido passou dos 45 segundos';
+    if (cidPedido.startsWith('mail:')) return 'chamado por e-mail: responda escrevendo no chamado';
+    const cid = doStaff.get(msg.channel.id);
+    if (!cid) return 'o chamado está fechado (ou o bot acabou de religar)';
+    if (cid !== cidPedido) return 'o pedido é de outro post';
+    if (!texto) return 'pedido sem texto';
+    const th = await client.channels.fetch(cid);
+    const dono = await donoDe(th);
+    const msgs = [...(await th.messages.fetch({ limit: 100 })).values()];
+    const maior = (lista) => lista.reduce((a, m) => (BigInt(m.id) > a ? BigInt(m.id) : a), 0n);
+    const doAluno = msgs.filter((m) => m.author.id === dono);
+    const aluno = maior(doAluno);
+    const equipe = maior(msgs.filter((m) => m.author.id === client.user.id && m.embeds.some((e) => EQUIPES.includes(e.author?.name))));
+    if (aluno !== BigInt(ultimaLida)) return 'o aluno escreveu depois da análise';
+    if (equipe && equipe > aluno) return 'já respondido, e o aluno não escreveu depois';
+    if (acao === 'resolver') {
+      if (!equipe) return 'ninguém respondeu este chamado ainda';
+      // a mensagem INTEIRA: com trecho, "deu certo" passaria num "não deu certo"
+      const ultima = doAluno.find((m) => BigInt(m.id) === aluno);
+      if (umaLinha(texto) !== umaLinha(ultima?.content)) return 'a confirmação tem que ser a última mensagem inteira do aluno';
+    }
+    return null;
+  }
+
+  async function atenderPedido(msg, pedido) {
+    if (pedidosVistos.has(msg.id)) return;
+    pedidosVistos.add(msg.id);
+    const acao = pedido[1], canal = msg.channel.id;
+    const texto = (msg.embeds[0].description || '').trim();
+    const cartaoPedido = (title, rodape, color) => msg.edit({ embeds: [{ title, description: texto || '(sem texto)', color, footer: { text: rodape } }] })
+      .catch((err) => console.error(`${TAG} cartão da rotina:`, err.message));
+    if (pedidoEmCurso.has(canal)) return cartaoPedido('⛔ Pedido da rotina recusado: já há outro em andamento', 'rotina:recusado', 0x6B7280);
+    pedidoEmCurso.add(canal);
+    try {
+      const motivo = await motivoParaRecusar(msg, pedido, texto);
+      if (motivo) {
+        await cartaoPedido(`⛔ Pedido da rotina recusado: ${motivo}`.slice(0, 256), 'rotina:recusado', 0x6B7280);
+        return;
+      }
+      const cid = pedido[2], cliente = chamados.get(cid)?.cliente || 'aluno';
+      if (acao === 'resolver') {   // o cartão muda ANTES: depois de fechado o chamado fica arquivado e não aceita edição
+        await cartaoPedido('🔒 Fechado pela rotina: o aluno confirmou que resolveu', 'rotina:fechando', 0x22C55E);
+        await resolver(cid, 'equipe');
+        await logStaff(`🔒 Chamado fechado pela rotina (o aluno confirmou) · **${cliente}** · <#${canal}>`);
+        return;
+      }
+      await cartaoPedido('📤 Enviando ao aluno…', 'rotina:enviando', 0x3B82F6);
+      const enviada = await enviarAoCliente(cid, texto, [], QUEM_ROTINA);
+      await cartaoPedido('📤 Resposta da rotina enviada ao aluno', `rotina:ok:${enviada.id}`, 0x22C55E);
+      await encerrarSugestoes(msg.channel, texto);
+      await logStaff(`📤 A rotina respondeu **${cliente}** · <#${canal}>`);
+    } catch (err) {
+      console.error(`${TAG} pedido da rotina:`, err);
+      await cartaoPedido(err.enviada ? '🟠 Chegou ao aluno, mas a fila pode não ter atualizado' : `🔴 Erro no pedido da rotina: confira o post antes de repetir`,
+        `rotina:erro${err.enviada ? `:${err.enviada}` : ''}`, 0xEF4444);
+      await logStaff(`🔴 Erro no pedido da rotina · <#${canal}> · ${String(err.message || err).slice(0, 200)}`).catch(() => {});
+    } finally { pedidoEmCurso.delete(canal); }
+  }
+
+  // Sugestão da IA que estava esperando clique: sai da frente SEM perder o texto dela (é o par "sugestão → resposta certa" do aprendizado)
+  async function encerrarSugestoes(st, texto) {
+    const msgs = await st.messages.fetch({ limit: 50 }).catch(() => null);
+    for (const m of msgs?.values() || []) {
+      const e = m.author.id === client.user.id ? m.embeds[0] : null;
+      if (!e || !/^sug:\d+$/.test(e.footer?.text || '') || !(e.title || '').startsWith('🤖')) continue;
+      const igual = umaLinha(e.description) === umaLinha(texto);
+      await m.edit({ embeds: [{ ...e.toJSON(), color: igual ? 0x22C55E : 0x6B7280,
+        title: igual ? '✅ Enviada ao aluno pela rotina' : '🗑️ Descartada — a rotina respondeu com outro texto' }], components: [] })
+        .catch((err) => console.error(`${TAG} sugestão:`, err.message));
+    }
+  }
+
   // ── 3/4. repasse de mensagens ─────────────────────────────────────────────
   client.on('messageCreate', async (msg) => {
+    const pedido = pedidoDaRotina(msg);
+    if (pedido) return atenderPedido(msg, pedido);
     if (msg.author.bot || !msg.channel.isThread?.()) return;
     try {
       // Staff → cliente
