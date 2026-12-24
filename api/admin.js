@@ -49,7 +49,8 @@ function cadernoDb() {
 // Só é usado se o login NÃO existir no banco ou se o banco estiver indisponível.
 const ADMINS = [
   { name: 'Rayner',     login: 'rnadmin', role: 'master', password: process.env.ADMIN_PASSWORD  || '' },
-  { name: 'Marcos',     login: 'mcadmin', role: 'full',   password: process.env.ADMIN2_PASSWORD || '' },
+  // Marcos (mcadmin) EXCLUÍDO em 24/12/26 (pedido do Rayner): saiu do banco, desta lista, do yt-auth.js e da env ADMIN2_PASSWORD.
+  // A entrega das vendas da conta Hotmart dele (HOTMART_HOTTOK_MC no webhook-hotmart.js) continua — é outra coisa.
   // Jaqueline (jnadmin) e Suporte01 EXCLUÍDOS em 05/10/26 (pedido do Rayner): saíram do banco,
   // desta lista e das env vars ADMIN3_PASSWORD/SUPORTE01_PASSWORD — senão o fallback ainda os deixava entrar.
 ];

@@ -9,7 +9,7 @@ function isValidToken(token) {
     const password = rest.join(':');
     const admins = [
       { login: 'rnadmin', password: process.env.ADMIN_PASSWORD  || '' },
-      { login: 'mcadmin', password: process.env.ADMIN2_PASSWORD || '' },
+      // mcadmin (Marcos) excluído em 24/12/26
     ];
     return admins.some(a => a.login === login && a.password === password && password);
   } catch { return false; }
