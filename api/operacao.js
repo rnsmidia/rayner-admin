@@ -72,7 +72,7 @@ async function rodarCron(forcar) {
   const ic = { r: '🔴', y: '🟡' };
   const linhas = al.slice(0, 15).map(a => `${ic[a.nivel]} **${a.titulo}** — ${a.texto}`);
   if (al.length > 15) linhas.push(`… e mais ${al.length - 15}.`);
-  const texto = `🛰️ **Operação YouTube — ${R.fmtData(R.hojeBR())}**\n` + (linhas.length ? linhas.join('\n') : '✅ Nada pendente.') + '\nAbrir: https://www.cenadrop.com.br/admin → Operação';
+  const texto = `🛰️ **Operação YouTube — ${R.fmtData(R.hojeBR())}**\n` + (linhas.length ? linhas.join('\n') : '✅ Nada pendente.') + '\nAbrir: https://www.raynern.com.br/admin → Operação';
   const d = await discord(texto);
   return { ok: d.ok, enviados: al.length, discord: d.status || d.erro };
 }
