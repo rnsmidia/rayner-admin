@@ -1475,6 +1475,16 @@ select.inp { cursor:pointer; }
           </div>
         </button>
 
+        <!-- ═══ Produtora — Operação YouTube (sociedade Rayner + Cadu) — master + restrito com o painel 'operacao' ═══ -->
+        <div class="sb-section-label" id="lbl-produtora" style="margin-top:10px;display:none">Produtora</div>
+        <button class="prod-btn" id="btn-operacao" onclick="switchProduct('operacao')" style="display:none">
+          <div class="prod-icon">🛰️</div>
+          <div>
+            <div class="prod-name">Operação</div>
+            <div class="prod-tag">Canais · IPs · Cofre</div>
+          </div>
+        </button>
+
         <!-- ═══ Sistema ═══ -->
         <div class="sb-section-label" style="margin-top:10px">Sistema</div>
         <!-- Links Hub -->
@@ -2201,6 +2211,8 @@ select.inp { cursor:pointer; }
       </div><!-- /nexus -->
 
       <!-- ═══ CADERNO DO SEU ZÉ (canal Ori) — lê o banco do próprio app, só leitura ═══ -->
+      <div class="prod-panel" id="panel-operacao"><div id="op-root"></div></div>
+
       <div class="prod-panel" id="panel-caderno">
         <div class="page-tabs" id="tabs-caderno">
           <button class="tab-btn active" data-sec="dashboard" onclick="switchSection('caderno','dashboard')">📊 Vendas</button>
@@ -4175,13 +4187,17 @@ function showApp(login) {
   // Base de contatos: só o master. Reúne clientes+leads de todos os produtos e
   // dispara e-mail em nome do domínio — não é para todo admin "full".
   const soMaster = ROLE === 'master' ? '' : 'none';
-  ['btn-contatos', 'lbl-base', 'btn-caderno'].forEach(id => {
+  ['btn-contatos', 'lbl-base', 'btn-caderno', 'btn-operacao', 'lbl-produtora'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = soMaster;
   });
   // Caderno: além do master, perfil restrito com o painel 'caderno' marcado no Acessos.
   if (PERMS && (PERMS.panels || []).includes('caderno')) {
     const cb = document.getElementById('btn-caderno'); if (cb) cb.style.display = '';
+  }
+  // Operação (sociedade): além do master, perfil restrito com o painel 'operacao' (o Cadu).
+  if (PERMS && (PERMS.panels || []).includes('operacao')) {
+    ['btn-operacao', 'lbl-produtora'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = ''; });
   }
   applyPermissions(PERMS);
 }
@@ -4199,7 +4215,7 @@ function applyPermissions(perms) {
   });
 
   // Se o painel padrão (cenadrop) não é permitido, cai no primeiro permitido
-  const order = ['overview','cenadrop','narrativa','academy','contatos','nexus','caderno','links','monitor','equipe'];
+  const order = ['overview','cenadrop','narrativa','academy','contatos','nexus','caderno','operacao','links','monitor','equipe'];
   const first = order.find(p => allowed.includes(p));
   if (first) switchProduct(first);
 
@@ -4250,7 +4266,7 @@ async function apiCall(action, extra = {}) {
 }
 
 // ── NAV ───────────────────────────────────────
-const prodLabels = { overview:'Overview', cenadrop: 'CenaDrop', narrativa: 'Narrativa IA', nexus: 'Nexus Saúde', caderno: 'Caderno do Seu Zé', monitor: 'Sistema', academy: 'Elite Dark Academy', contatos: 'Contatos', links: 'Links Hub', ytbot: 'Bot Comentários', equipe: 'Equipe', acessos: 'Acessos' };
+const prodLabels = { overview:'Overview', cenadrop: 'CenaDrop', narrativa: 'Narrativa IA', nexus: 'Nexus Saúde', caderno: 'Caderno do Seu Zé', operacao: 'Operação YouTube', monitor: 'Sistema', academy: 'Elite Dark Academy', contatos: 'Contatos', links: 'Links Hub', ytbot: 'Bot Comentários', equipe: 'Equipe', acessos: 'Acessos' };
 
 function toggleMobileSidebar() {
   document.getElementById('sidebar-main').classList.toggle('mobile-open');
@@ -4289,6 +4305,7 @@ function switchProduct(prod) {
   if (prod === 'narrativa') { switchSection('narrativa', curSec['narrativa'] || 'dashboard'); loadNarrativaUsers(); }
   if (prod === 'nexus')     { switchSection('nexus',     curSec['nexus']     || 'dashboard'); loadNexusData(); loadNexusDashClicks(); }
   if (prod === 'caderno')   { switchSection('caderno',   curSec['caderno']   || 'dashboard'); loadCaderno(); }
+  if (prod === 'operacao')  { document.getElementById('bc-sec').textContent = 'Canais · IPs · Cofre'; if (window.opAbrir) opAbrir(); }
   if (prod === 'monitor')   { switchSection('monitor',   'usage'); loadMonitor(); }
   if (prod === 'academy')   { switchSection('academy',   'dashboard'); loadEdaMembers(); }
   if (prod === 'links')     { document.getElementById('bc-sec').textContent = 'Todos os Links'; }
@@ -4300,7 +4317,7 @@ function switchProduct(prod) {
 // ── ACESSOS (Admin Master) ────────────────────────────────
 const AC_PANELS = [
   ['overview','Overview'], ['cenadrop','CenaDrop'], ['narrativa','Narrativa IA'],
-  ['academy','Elite Academy'], ['nexus','Nexus'], ['caderno','Caderno do Seu Zé'], ['links','Links'],
+  ['academy','Elite Academy'], ['nexus','Nexus'], ['caderno','Caderno do Seu Zé'],['operacao','Operação (sociedade)'], ['links','Links'],
   ['monitor','Monitor / Sistema'], ['equipe','Equipe'],
 ];
 let acEditingId = null, acList = [];
@@ -8527,5 +8544,7 @@ async function submitYtbotTrigger() {
     </div>
   </div>
 </div>
+<script src="/admin/op-regras.js?v=20261224a"></script>
+<script src="/admin/operacao.js?v=20261224a"></script>
 </body>
 </html>

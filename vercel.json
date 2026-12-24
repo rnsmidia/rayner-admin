@@ -1,6 +1,13 @@
 {
   "crons": [
-    { "path": "/api/webhook-hotmart?rotina=e360-avisos", "schedule": "0 12 1 * *" }
+    {
+      "path": "/api/webhook-hotmart?rotina=e360-avisos",
+      "schedule": "0 12 1 * *"
+    },
+    {
+      "path": "/api/operacao?cron=1",
+      "schedule": "0 11 * * *"
+    }
   ],
   "functions": {
     "api/*.js": {
@@ -97,6 +104,16 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "raynern.com.br"
+        }
+      ],
+      "destination": "/bio/index.html"
+    },
     {
       "source": "/admin",
       "destination": "/admin/index.html"
