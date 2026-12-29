@@ -24,7 +24,7 @@
  * Estado da fila mora no próprio Discord (rodapé do chamado + etiquetas) → sobrevive a reinício.
  */
 
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const KB_ARQUIVO = require('./base-conhecimento.json');
 const { enviarEmailDiag } = require('./cenadrop-email'); // reserva, se o banco não responder
 
@@ -111,6 +111,17 @@ const FONTES_CENADROP = [
   { padrao: /\bD-[A-Z2-9]{4}\b/, tabela: 'cenadrop_diagnosticos', campos: 'codigo, criado, versao, plataforma, navegador, mensagem, resumo, n_linhas', selo: null },
   { padrao: /\bM-[A-Z2-9]{4}\b/, tabela: 'multi_diagnosticos', campos: 'codigo, criado, versao, plataforma, sistema, mensagem, resumo, n_linhas', selo: 'CenaDrop Multi' },
 ];
+
+// 29/12/26: aluno que escreve no post de OUTRA pessoa (resolvido ou não) vira post PRÓPRIO dele no #suporte.
+// Antes a mensagem caía num `return` calado (caso Sérgio, 25–28/12: 4 mensagens num post resolvido, nenhum chamado).
+// Quem abre o post novo é só o roteador (CenaDrop Bot); o robô da ferramenta atende. Os robôs rodam no MESMO
+// processo e carregam este arquivo uma vez só, então INSTANCIAS é compartilhado: é por ele que o roteador entrega
+// o post novo e as mensagens seguintes ao robô dono do chamado.
+const MOVIDO = '📮 **Abrimos este post só pra você**';   // começo da 1ª mensagem do post novo (o dono é a 1ª menção)
+const SEGUIU = '📮 Mais uma mensagem de';                 // cópia de mensagem seguinte (conta como do dono)
+const SUA_MSG = '**Sua mensagem:**\n';
+const textoMovido = (c) => { const i = (c || '').indexOf(SUA_MSG); return i < 0 ? (c || '') : c.slice(i + SUA_MSG.length); };
+const INSTANCIAS = [];
 
 module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
   const cfg = { ...PADRAO, ...cfgDado, canais: { ...PADRAO.canais, ...(cfgDado.canais || {}) } };
@@ -250,11 +261,13 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
 
   // Post aberto pelo bot a partir de um diagnóstico: o "dono" é o aluno marcado na 1ª mensagem, não o bot
   const donos = new Map(); // customerThreadId → discord id do aluno
+  // 29/12/26: vale pra post aberto por QUALQUER robô da casa (o roteador abre o post do aluno e o Narrativa Bot atende);
+  // antes só olhava a menção quando o post era DESTE robô. O dono de um post nunca muda: fica guardado.
   async function donoDe(th) {
     if (donos.has(th.id)) return donos.get(th.id);
-    if (th.ownerId !== client.user.id) return th.ownerId;
     const ini = await th.fetchStarterMessage().catch(() => null);
-    const id = ini?.content?.match(/<@!?(\d+)>/)?.[1] || th.ownerId;
+    if (!ini) return th.ownerId;   // não deu pra ler agora: não guarda
+    const id = ini.author?.bot ? (ini.content?.match(/<@!?(\d+)>/)?.[1] || th.ownerId) : th.ownerId;
     donos.set(th.id, id);
     return id;
   }
@@ -370,12 +383,13 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
       }
       if (minhaAntes || !minhaAgora) return;
       const msgs = await depois.messages.fetch({ limit: 30 });
-      if (msgs.some((m) => m.author.id === client.user.id && !m.content.startsWith(PERGUNTA))) return;   // já atendi
+      if (msgs.some((m) => m.author.id === client.user.id && !m.content.startsWith(PERGUNTA) && !m.content.startsWith('📮'))) return;   // já atendi
       const inicial = await depois.fetchStarterMessage().catch(() => null);
-      if (!inicial || inicial.author.bot) return;
+      const movido = inicial?.author?.bot && inicial.content.startsWith(MOVIDO);   // 29/12: post aberto pelo roteador
+      if (!inicial || (inicial.author.bot && !movido)) return;
       if (temStatus(depois, 'Na fila', 'Em atendimento')) {   // já esperava na fila de outra ferramenta: não volta pro começo
-        await abrirChamado(depois, await client.users.fetch(depois.ownerId));
-      } else await novoPost(depois, inicial, await respostasDoDono(depois));
+        await abrirChamado(depois, await client.users.fetch(await donoDe(depois)));
+      } else await novoPost(depois, movido ? { content: textoMovido(inicial.content) } : inicial, await respostasDoDono(depois));
       await repassarAnteriores(depois);
     } catch (err) {
       console.error(`${TAG} threadUpdate:`, err.message);
@@ -417,7 +431,8 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
   async function mensagensDoDono(thread) {
     const dono = await donoDe(thread);
     const msgs = await thread.messages.fetch({ limit: 50 });
-    return [...msgs.values()].filter((m) => m.author.id === dono && m.id !== thread.id).sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+    const copia = (m) => m.author.bot && m.content.startsWith(`${SEGUIU} <@${dono}>`);   // o roteador pode ser outro bot
+    return [...msgs.values()].filter((m) => (m.author.id === dono || copia(m)) && m.id !== thread.id).sort((a, b) => a.createdTimestamp - b.createdTimestamp);
   }
   const respostasDoDono = async (thread) => (await mensagensDoDono(thread)).map((m) => m.content).filter(Boolean).join('\n');
   // o chamado nasce só com a 1ª mensagem: leva pro Staff o que o aluno escreveu/anexou antes de ele existir
@@ -481,15 +496,16 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     finally { conferindo = false; }
   }
   async function perguntarProduto(thread) {
+    const donoId = await donoDe(thread);
     await thread.send({
-      content: `${PERGUNTA} <@${thread.ownerId}>, de qual ferramenta é a sua dúvida? Toque no botão ou escreva o nome aqui.`,
+      content: `${PERGUNTA} <@${donoId}>, de qual ferramenta é a sua dúvida? Toque no botão ou escreva o nome aqui.`,
       components: [new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId('prod:One').setStyle(ButtonStyle.Secondary).setLabel('CenaDrop One (extensão)').setEmoji('🧩'),
         new ButtonBuilder().setCustomId('prod:Multi').setStyle(ButtonStyle.Secondary).setLabel('CenaDrop Multi (programa)').setEmoji('🖥️'),
         new ButtonBuilder().setCustomId('prod:Narrativa').setStyle(ButtonStyle.Secondary).setLabel('Narrativa IA').setEmoji('📝'),
         new ButtonBuilder().setCustomId('prod:Elo IA').setStyle(ButtonStyle.Secondary).setLabel('Elo IA').setEmoji('⚡'),
       )],
-      allowedMentions: { users: [thread.ownerId] },
+      allowedMentions: { users: [donoId] },
     });
   }
   client.on('interactionCreate', async (inter) => {
@@ -514,7 +530,7 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
     atendidos.add(thread.id);
     const corpo = `${inicial?.content || ''}\n${extra}`.trim();
     try {
-      const dono = await client.users.fetch(thread.ownerId);
+      const dono = await client.users.fetch(await donoDe(thread));
       // já veio com o código do diagnóstico → é técnico, a base não resolve: direto pra fila
       if (cfg.diag && PADRAO_DIAG.test(`${thread.name} ${corpo}`)) {
         await abrirChamado(thread, dono);
@@ -532,10 +548,10 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
       if (achados.length) embeds.push({ description: 'Não resolveu? Clique em **🙋 Ainda preciso de ajuda** ou escreva aqui o que aconteceu, e você entra na fila da equipe.', color: 0x6B7280 });
 
       await thread.send({
-        content: `Oi <@${thread.ownerId}>! ${achados.length ? 'Veja se isso resolve:' : ''}`,
+        content: `Oi <@${dono.id}>! ${achados.length ? 'Veja se isso resolve:' : ''}`,
         embeds: embeds.slice(0, 10),
         components: [...linksDe(achados), ...botoes(!achados.length)],
-        allowedMentions: { users: [thread.ownerId] },
+        allowedMentions: { users: [dono.id] },
       });
       const botResumo = achados.length
         ? achados.map((e) => `💡 **${e.pergunta}**\n${e.resposta.slice(0, 600)}`).join('\n\n')
@@ -1225,6 +1241,88 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
   }
 
   // ── 3/4. repasse de mensagens ─────────────────────────────────────────────
+  // ── 29/12/26: mensagem no post de OUTRA pessoa → post próprio de quem escreveu ──────────────────────────
+  // Equipe fica de fora: conta pessoal do Rayner (integrante da A SALA desde 28/11), dono do servidor e moderador.
+  const EQUIPE_IDS = new Set(['1478017709550862454']);
+  const ehEquipe = (msg) => EQUIPE_IDS.has(msg.author.id) || msg.guild?.ownerId === msg.author.id
+    || !!msg.member?.permissions?.has?.(PermissionFlagsBits.ManageThreads);
+  const movidos = new Map();          // `${post original}:${aluno}` → { pronto: Promise<post novo|null>, ate }
+  const SEGUE_MS = 30 * 60 * 1000;    // mensagens seguintes nesse prazo vão pro MESMO post novo
+  const anexos = (m) => [...m.attachments.values()].map((a) => ({ attachment: a.url, name: a.name }));
+
+  async function postProprio(msg) {
+    const k = `${msg.channel.id}:${msg.author.id}`;
+    const reg = movidos.get(k);
+    if (reg && Date.now() < reg.ate) {
+      reg.ate = Date.now() + SEGUE_MS;
+      const novo = await reg.pronto;
+      if (novo) await seguirNoNovo(novo, msg);
+      return;
+    }
+    const r = { ate: Date.now() + SEGUE_MS, pronto: abrirPostProprio(msg).catch(async (err) => {
+      console.error(`${TAG} post próprio:`, err);
+      await logStaff(`🔴 Não consegui abrir o post próprio de ${msg.author.username} (escreveu em "${msg.channel.name}") · ${String(err.message || err).slice(0, 200)} · ${linkThread(GUILD_ID, msg.channel.id)}`);
+      return null;
+    }) };
+    movidos.set(k, r);
+    await r.pronto;
+  }
+
+  async function abrirPostProprio(msg) {
+    const forum = await client.channels.fetch(SUPORTE);
+    const orig = msg.channel;
+    const nome = msg.member?.displayName || msg.author.globalName || msg.author.username;
+    const texto = (msg.content || '').trim();
+    const titulo = (texto.replace(/\s+/g, ' ').slice(0, 90) || `Dúvida de ${nome}`).slice(0, 100);
+    const corpo = `${MOVIDO}, <@${msg.author.id}>! Você escreveu no post de outra pessoa (${linkThread(GUILD_ID, orig.id)}), `
+      + `então trouxemos a sua mensagem pra cá. A equipe responde por aqui.\n\n${SUA_MSG}${texto || '(só anexo)'}`;
+    const tags = tagsDe(forum);
+    const ferramenta = ferramentaNoTexto(texto);
+    const tagFerr = ferramenta ? (tags[ferramenta] || (ferramenta === 'Elo IA' ? tags.Narrativa : null)) : null;
+    const criar = (appliedTags) => forum.threads.create({
+      name: titulo, appliedTags,
+      message: { content: corpo.slice(0, 2000), files: anexos(msg), allowedMentions: { users: [msg.author.id] } },
+    });
+    // o fórum exige etiqueta: sem ferramenta conhecida tenta sem nenhuma; se o Discord recusar, vai com "Planos e outros"
+    let novo;
+    if (tagFerr) novo = await criar([tagFerr]);
+    else try { novo = await criar([]); } catch { novo = await criar([tags['Planos e outros']].filter(Boolean)); }
+    donos.set(novo.id, msg.author.id);
+    await msg.reply({
+      content: `<@${msg.author.id}>, este post é de outra pessoa. Abrimos um post só seu com a sua mensagem: <#${novo.id}>. Continue por lá, que é onde a equipe te responde. 🙂`,
+      allowedMentions: { users: [msg.author.id] },
+    }).catch(() => {});
+    await logStaff(`📮 Mensagem no post de outra pessoa virou post próprio · ${msg.author.username} · de "${orig.name}" → ${linkThread(GUILD_ID, novo.id)}`);
+    if (tagFerr) {   // nasceu com a ferramenta: não há threadUpdate → entrega direto ao robô dela
+      for (const inst of INSTANCIAS) if (await inst.atenderMovido(novo.id, texto)) break;
+    } else await perguntarProduto(novo);
+    return novo;
+  }
+
+  async function seguirNoNovo(novo, msg) {
+    await novo.send({ content: `${SEGUIU} <@${msg.author.id}> (mandou no outro post):\n${msg.content || ''}`.slice(0, 2000), files: anexos(msg), allowedMentions: { parse: [] } });
+    await msg.react('📮').catch(() => {});
+    for (const inst of INSTANCIAS) await inst.repassar(novo.id, msg).catch((err) => console.error(`${TAG} repassar 📮:`, err.message));
+  }
+
+  INSTANCIAS.push({
+    // o post novo é desta ferramenta? atende igual a um post novo (base de respostas → chamado)
+    atenderMovido: async (id, texto) => {
+      const th = await client.channels.fetch(id).catch(() => null);
+      if (!th || !ehMeu(th)) return false;
+      await novoPost(th, { content: texto });
+      return true;
+    },
+    // mensagem seguinte chegou: se o chamado é deste robô, vai pro Staff
+    repassar: async (id, msg) => {
+      const c = chamados.get(id);
+      if (!c || id.startsWith('mail:')) return;
+      const st = await client.channels.fetch(c.staffId);
+      if (st.archived) await st.setArchived(false);
+      await st.send({ content: `**🙋 Cliente (escreveu no post de outra pessoa; copiado pro post dele):** ${msg.content || ''}`.slice(0, 2000), files: anexos(msg), allowedMentions: { parse: [] } });
+    },
+  });
+
   client.on('messageCreate', async (msg) => {
     const pedido = pedidoDaRotina(msg);
     if (pedido) return atenderPedido(msg, pedido);
@@ -1243,6 +1341,15 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
       }
       // cliente → Staff
       if (msg.channel.parentId === SUPORTE) {
+        // 29/12/26: escreveu no post de OUTRA pessoa → post próprio (antes: silêncio no resolvido, "👥 Outro membro" no aberto)
+        if (msg.id !== msg.channel.id && !ehEquipe(msg)) {
+          const donoPost = await donoDe(msg.channel);
+          const donoEhRobo = (await client.users.fetch(donoPost).catch(() => null))?.bot;   // post de robô sem aluno marcado
+          if (!donoEhRobo && msg.author.id !== donoPost) {
+            if (cfg.roteador) await postProprio(msg);
+            return;
+          }
+        }
         const c = chamados.get(msg.channel.id);
         // sem ferramenta ainda e o dono respondeu por texto → mesma coisa que clicar no botão
         if (cfg.roteador && msg.id !== msg.channel.id && (!c || c.status === 'fila') && !tagsProduto(msg.channel).length
