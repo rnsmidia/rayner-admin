@@ -27,6 +27,7 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const KB_ARQUIVO = require('./base-conhecimento.json');
 const { enviarEmailDiag } = require('./cenadrop-email'); // reserva, se o banco não responder
+const { porEmailDoDiscord } = require('./discord-por-email');
 
 // F3 (26/10/26): o motor atende 2 produtos. Tudo que era do CenaDrop virou o PADRÃO do cfg (CenaDrop chama sem cfg
 // e nada muda pra ele); o Narrativa passa o dele (narrativa-bot.js). Cada produto roda com o PRÓPRIO client do Discord.
@@ -337,10 +338,16 @@ module.exports = function suporte(client, { db, logStaff, cfg: cfgDado = {} }) {
   // Conta do aluno no cabeçalho do chamado. Padrão = licença do CenaDrop (igual era); o Narrativa passa contaDoDiscord.
   async function contaDoAluno(discordId) {
     if (cfg.contaDoDiscord) return cfg.contaDoDiscord(discordId, db);
-    const { data: lics } = await db().from('licenses')
+    let { data: lics } = await db().from('licenses')
       .select('key, active, status, source, product').eq('discord_id', discordId);
+    let pelo = '';
+    if (!lics?.length) {   // 29/12/26: Discord ligado só no Narrativa → as chaves do mesmo e-mail (sem outro Discord)
+      lics = (await porEmailDoDiscord(db, { discordId, tabelaDoDiscord: 'narrativa_users', tabela: 'licenses', campos: 'key, active, status, source, product, discord_id' }))
+        .filter((l) => !l.discord_id);
+      if (lics.length) pelo = ' · achada pelo e-mail da conta do Narrativa';
+    }
     const lic = (lics || []).find((l) => l.active !== false && l.status !== 'inactive') || (lics || [])[0];
-    return { campo: 'Licença', texto: lic ? `${mascarar(lic.key)} · ${lic.source || '—'} · ${lic.active !== false && lic.status !== 'inactive' ? 'ativa ✅' : 'DESATIVADA ⛔'}` : 'sem chave ligada' };
+    return { campo: 'Licença', texto: lic ? `${mascarar(lic.key)} · ${lic.source || '—'} · ${lic.active !== false && lic.status !== 'inactive' ? 'ativa ✅' : 'DESATIVADA ⛔'}${pelo}` : 'sem chave ligada' };
   }
 
   // ── 1. post novo no #suporte ──────────────────────────────────────────────

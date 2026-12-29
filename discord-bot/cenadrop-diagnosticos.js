@@ -17,6 +17,7 @@ const {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags,
 } = require('discord.js');
 const { enviarEmailDiag } = require('./cenadrop-email');
+const { discordDoAluno, ONDE } = require('./discord-por-email');
 
 // A SALA Fase 3 (28/11/26): cada ferramenta tem o seu #diagnosticos no Staff (One = D-XXXX · Multi = M-XXXX)
 const CANAL_ONE = '1557199153254105141';       // #diagnosticos-one
@@ -51,6 +52,9 @@ module.exports = function diagnosticos(client, { db, logStaff, suporte }) {
   const botoesDiscord = (id) => [new ActionRowBuilder().addComponents(encerrar(id))];
   const tentados = new Set(); // diagnósticos que já tentaram abrir chamado (não repete se falhar)
 
+  // 29/12/26: chave sem Discord → o da conta do Narrativa com o mesmo e-mail (só lê, não grava)
+  const discordDe = (lic, d) => discordDoAluno(db, { discordProprio: lic?.discord_id, email: lic?.email || d?.email, outraTabela: 'narrativa_users' });
+
   async function licencaDe(chave) {
     if (!chave) return null;
     const { data } = await db().from('licenses').select('key, email, name, discord_id, active, status').eq('key', chave).maybeSingle();
@@ -70,9 +74,10 @@ module.exports = function diagnosticos(client, { db, logStaff, suporte }) {
     const canal = await client.channels.fetch(fonte.canal);
     for (const d of novos) {
       const lic = await licencaDe(d.chave);
+      const disc = await discordDe(lic, d);
       const chamado = suporte.chamadoComCodigo(d.codigo);
       const destino = chamado ? '📌 tem chamado aberto no #suporte'
-        : lic?.discord_id ? `📌 vai virar chamado no #chamados-${fonte.fila.toLowerCase()} (se o aluno não abrir post em 10 min, o bot abre por ele)`
+        : disc.id ? `📌 vai virar chamado no #chamados-${fonte.fila.toLowerCase()} (se o aluno não abrir post em 10 min, o bot abre por ele)${disc.pelo ? ` · Discord achado ${ONDE[disc.pelo]}` : ''}`
           : `📧 sem Discord → virou chamado 📧 no #chamados-${fonte.fila.toLowerCase()} (a resposta sai por e-mail)`;
       const m = await canal.send({
         embeds: [{
@@ -93,7 +98,7 @@ module.exports = function diagnosticos(client, { db, logStaff, suporte }) {
       await db().from(fonte.tabela)
         .update({ avisado_em: new Date().toISOString(), staff_msg_id: m.id, status: 'novo' }).eq('id', d.id);
       if (chamado) await suporte.ligarCartaoDiag(d.codigo, suporte.staffDe(chamado));
-      else if (!lic?.discord_id) await suporte.abrirChamadoEmail(d).catch((e) => console.error('[Diagnósticos] chamado 📧:', e.message));
+      else if (!disc.id) await suporte.abrirChamadoEmail(d).catch((e) => console.error('[Diagnósticos] chamado 📧:', e.message));
     }
     await logStaff(`🩺 ${novos.length} diagnóstico(s) novo(s)${fonte.selo ? ` do ${fonte.selo}` : ''} no #diagnosticos-${fonte.fila.toLowerCase()}`);
   }
@@ -119,7 +124,8 @@ module.exports = function diagnosticos(client, { db, logStaff, suporte }) {
       const lic = await licencaDe(d.chave);
       try {
         // nada fica órfão: com Discord → post no #suporte em nome do aluno; sem Discord (ou fora do servidor) → chamado 📧
-        const aberto = lic?.discord_id ? await suporte.abrirChamadoDoDiagnostico(d, lic.discord_id) : null;
+        const disc = await discordDe(lic, d);
+        const aberto = disc.id ? await suporte.abrirChamadoDoDiagnostico(d, disc.id) : null;
         if (!aberto) await suporte.abrirChamadoEmail(d);
       } catch (err) {
         console.error('[Diagnósticos] abrir chamado:', err.message);
@@ -137,9 +143,10 @@ module.exports = function diagnosticos(client, { db, logStaff, suporte }) {
     }
     // 2. mensagem privada no Discord
     const lic = await licencaDe(d.chave);
-    if (lic?.discord_id) {
+    const disc = await discordDe(lic, d);
+    if (disc.id) {
       try {
-        const user = await client.users.fetch(lic.discord_id);
+        const user = await client.users.fetch(disc.id);
         await user.send({
           embeds: [{
             author: { name: 'Equipe A Sala', icon_url: client.user.displayAvatarURL() },

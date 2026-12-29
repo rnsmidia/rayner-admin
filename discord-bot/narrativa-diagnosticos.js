@@ -9,6 +9,7 @@
  * O cartão leva o pacote inteiro em anexo (N-XXXX.json): no Narrativa não há tela de diagnósticos no Admin.
  */
 
+const { discordDoAluno, porEmailDoDiscord, ONDE } = require('./discord-por-email');
 const INTERVALO = 2 * 60 * 1000;
 const ESPERA = 10 * 60 * 1000;            // tempo pro aluno abrir o post sozinho
 const RECENTE = 24 * 3600 * 1000;
@@ -152,7 +153,11 @@ const cfg = (db, contaAtiva) => {
       return { campo: 'Conta', texto: `${u.origin || '—'}${vence} · ${contaAtiva(u) ? 'ativa ✅' : 'SEM ACESSO ⛔'}` };
     },
     diagRecente: async (discordId) => {
-      const { data: u } = await db().from('narrativa_users').select('id').eq('discord_id', discordId).maybeSingle();
+      let { data: u } = await db().from('narrativa_users').select('id').eq('discord_id', discordId).maybeSingle();
+      if (!u) {   // 29/12/26: entrou na A SALA pela chave do One/Multi → a conta do Narrativa do mesmo e-mail
+        const contas = await porEmailDoDiscord(db, { discordId, tabelaDoDiscord: 'licenses', tabela: 'narrativa_users', campos: 'id, discord_id' });
+        u = contas.length === 1 && !contas[0].discord_id ? contas[0] : null;
+      }
       if (!u) return null;
       const { data } = await db().from('narrativa_diagnosticos').select('codigo')
         .eq('user_id', u.id).not('status', 'in', '(respondido,encerrado)')
@@ -175,6 +180,8 @@ const cfg = (db, contaAtiva) => {
 
 function diagnosticos(client, { db, logStaff, suporte, canal: CANAL, contaDoUsuario, contaAtiva }) {
   const tentados = new Set(); // diagnósticos que já tentaram abrir chamado (não repete se falhar)
+  // 29/12/26: sem Discord na conta do Narrativa → o da chave do One/Multi com o mesmo e-mail (só lê, não grava)
+  const discordDe = (u, d) => discordDoAluno(db, { discordProprio: u?.discord_id, email: u?.email || d?.email, outraTabela: 'licenses' });
 
   async function avisarNovos() {
     const { data: novos, error } = await db().from('narrativa_diagnosticos').select('*')
@@ -184,9 +191,10 @@ function diagnosticos(client, { db, logStaff, suporte, canal: CANAL, contaDoUsua
     const canal = await client.channels.fetch(CANAL);
     for (const d of novos) {
       const u = await contaDoUsuario(d.user_id);
+      const disc = await discordDe(u, d);
       const chamado = suporte.chamadoComCodigo(d.codigo);
       const destino = chamado ? '📌 tem chamado aberto'
-        : u?.discord_id ? '📌 vai virar chamado (se o aluno não abrir post em 10 min, o bot abre por ele)'
+        : disc.id ? `📌 vai virar chamado (se o aluno não abrir post em 10 min, o bot abre por ele)${disc.pelo ? ` · Discord achado ${ONDE[disc.pelo]}` : ''}`
           : '📧 sem Discord → virou chamado 📧 (a resposta sai por e-mail)';
       const trabalhos = (d.linha_tempo || []).slice(-3).map((w) => `${w.tipo}: ${w.desfecho}${w.motivo ? ` · ${String(w.motivo).slice(0, 120)}` : ''}`).join('\n');
       const et = textoEtapa(d), ver = textoVersao(d), passos = passosAntes(d);
@@ -219,7 +227,7 @@ function diagnosticos(client, { db, logStaff, suporte, canal: CANAL, contaDoUsua
       });
       await db().from('narrativa_diagnosticos').update({ avisado_em: new Date().toISOString(), staff_msg_id: m.id }).eq('id', d.id);
       if (chamado) await suporte.ligarCartaoDiag(d.codigo, suporte.staffDe(chamado));
-      else if (!u?.discord_id) await suporte.abrirChamadoEmail(d).catch((e) => console.error('[Diagnósticos Narrativa] chamado 📧:', e.message));
+      else if (!disc.id) await suporte.abrirChamadoEmail(d).catch((e) => console.error('[Diagnósticos Narrativa] chamado 📧:', e.message));
     }
     await logStaff(`🩺 ${novos.length} diagnóstico(s) novo(s) no #diagnosticos-narrativa`);
   }
@@ -237,7 +245,8 @@ function diagnosticos(client, { db, logStaff, suporte, canal: CANAL, contaDoUsua
       tentados.add(d.id);
       const u = await contaDoUsuario(d.user_id);
       try {
-        const aberto = u?.discord_id ? await suporte.abrirChamadoDoDiagnostico(d, u.discord_id) : null;
+        const disc = await discordDe(u, d);
+        const aberto = disc.id ? await suporte.abrirChamadoDoDiagnostico(d, disc.id) : null;
         if (!aberto) await suporte.abrirChamadoEmail(d);
       } catch (err) {
         console.error('[Diagnósticos Narrativa] abrir chamado:', err.message);

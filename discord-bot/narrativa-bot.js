@@ -27,6 +27,7 @@ const {
   MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle,
 } = require('discord.js');
 const { createClient } = require('@supabase/supabase-js');
+const { porEmailDoDiscord } = require('./discord-por-email');   // 29/12/26: conta achada pelo mesmo e-mail da chave do One/Multi
 
 const APP_ID      = '1562532541683077203';
 const GUILD_ID    = '1555365917578240130';   // A SALA (era 1562531582462394459, o servidor só do Narrativa)
@@ -382,11 +383,16 @@ if (process.env.NARRATIVA_SUPORTE === '1') {
       outroProduto: null,
       etiquetasExtras: (assunto) => (assunto === 'Elo IA' ? ['Elo IA'] : []),
       contaDoDiscord: async (discordId) => {
-        const { data: u } = await db().from('narrativa_users')
+        let { data: u } = await db().from('narrativa_users')
           .select('name, email, origin, active, expires_at').eq('discord_id', discordId).maybeSingle();
+        let pelo = '';
+        if (!u) {   // 29/12/26: entrou na A SALA pela chave do One/Multi → a conta do Narrativa do mesmo e-mail (só lê)
+          const contas = await porEmailDoDiscord(db, { discordId, tabelaDoDiscord: 'licenses', tabela: 'narrativa_users', campos: 'name, email, origin, active, expires_at, discord_id' });
+          if (contas.length === 1 && !contas[0].discord_id) { u = contas[0]; pelo = ' · achada pelo e-mail da chave do CenaDrop'; }
+        }
         if (!u) return { campo: 'Conta', texto: 'Discord não ligado a nenhuma conta do Narrativa' };
         const vence = u.expires_at ? ` · vence ${new Date(u.expires_at).toLocaleDateString('pt-BR')}` : '';
-        return { campo: 'Conta', texto: `${u.name || '—'} · ${mascararEmail(u.email)} · ${u.origin || '—'}${vence} · ${contaAtiva(u) ? 'ativa ✅' : 'SEM ACESSO ⛔'}` };
+        return { campo: 'Conta', texto: `${u.name || '—'} · ${mascararEmail(u.email)} · ${u.origin || '—'}${vence} · ${contaAtiva(u) ? 'ativa ✅' : 'SEM ACESSO ⛔'}${pelo}` };
       },
     },
   });
