@@ -144,6 +144,7 @@ function actionPanel(action) {
   if (a.startsWith('narrativa')) return 'narrativa';
   if (a.startsWith('nexus')) return 'nexus';
   if (a.startsWith('caderno')) return 'caderno';
+  if (a.startsWith('metaprompts')) return 'metaprompts';
   if (a.startsWith('equipe')) return 'equipe';
   if (a.startsWith('contatos') || a.startsWith('disparo')) return 'contatos';
   if (a.startsWith('academy') || a.startsWith('eda-') || a.startsWith('lista-espera') || a.startsWith('funnel')) return 'academy';
@@ -515,6 +516,12 @@ module.exports = async function handler(req, res) {
     || ((currentAdmin.permissions && currentAdmin.permissions.panels) || []).includes('caderno');
   if (String(action).startsWith('caderno-') && !cadernoLiberado) {
     return res.status(403).json({ error: 'O painel do Caderno é restrito ao admin master.' });
+  }
+
+  // META-PROMPTS — cadastros da página grátis (raynern.com.br/meta-prompts): nome, e-mail
+  // e WhatsApp de visitantes. Mesmo nível da base de contatos: somente o admin master.
+  if (String(action).startsWith('metaprompts-') && currentAdmin.role !== 'master') {
+    return res.status(403).json({ error: 'Os cadastros do Meta-Prompts são restritos ao admin master.' });
   }
 
   // QUEM SOU EU — devolve role/permissões ATUAIS do token.
@@ -2224,6 +2231,28 @@ module.exports = async function handler(req, res) {
     const valid = ['pendente', 'contatado', 'confirmado', 'descartado'];
     if (!id || !valid.includes(status)) return res.status(400).json({ error: 'Dados inválidos' });
     const { error } = await supabase.from('academyelite_lista_espera').update({ status }).eq('id', id);
+    if (error) return res.status(500).json({ error: error.message });
+    return res.status(200).json({ ok: true });
+  }
+
+  // ── META-PROMPTS (cadastros da página grátis) ─────────────────
+  // Lista tudo; números, filtros e planilha saem no navegador. Não devolve os
+  // códigos de acesso/saída nem IP/navegador (não servem pro painel).
+  if (action === 'metaprompts-leads') {
+    const { data, error } = await supabase
+      .from('meta_prompts_leads')
+      .select('id, nome, email, whatsapp, fase, usa_flow, quali_em, utm_source, utm_medium, utm_campaign, utm_content, utm_term, src, sck, fbclid, gclid, referrer, boas_vindas_em, boas_vindas_erro, reenvios, descadastrado_em, teste, created_at')
+      .order('created_at', { ascending: false })
+      .limit(20000);
+    if (error) return res.status(500).json({ error: error.message });
+    return res.status(200).json({ leads: data || [] });
+  }
+
+  // Marca/desmarca um cadastro como teste (some dos números e da planilha).
+  if (action === 'metaprompts-teste') {
+    const { id, teste } = body;
+    if (!id || typeof teste !== 'boolean') return res.status(400).json({ error: 'id e teste obrigatórios' });
+    const { error } = await supabase.from('meta_prompts_leads').update({ teste }).eq('id', id);
     if (error) return res.status(500).json({ error: error.message });
     return res.status(200).json({ ok: true });
   }
