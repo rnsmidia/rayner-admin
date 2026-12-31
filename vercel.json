@@ -198,12 +198,12 @@
     {
       "source": "/privacidade",
       "has": [{ "type": "host", "value": "raynern.com.br" }],
-      "destination": "/privacidade/index.html"
+      "destination": "/meta-prompts/privacidade.html"
     },
     {
       "source": "/privacidade/",
       "has": [{ "type": "host", "value": "raynern.com.br" }],
-      "destination": "/privacidade/index.html"
+      "destination": "/meta-prompts/privacidade.html"
     },
     {
       "source": "/elitedarkacademy",
