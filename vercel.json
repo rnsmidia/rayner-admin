@@ -16,6 +16,11 @@
   },
   "redirects": [
     {
+      "source": "/meta-prompts",
+      "destination": "/meta-prompts/",
+      "permanent": false
+    },
+    {
       "source": "/elitedarkacademy",
       "destination": "/academyelite/fora-do-ar.html",
       "permanent": false
@@ -187,12 +192,18 @@
       "destination": "/academyelite/funil.html"
     },
     {
-      "source": "/meta-prompts",
+      "source": "/meta-prompts/",
       "destination": "/meta-prompts/index.html"
     },
     {
-      "source": "/meta-prompts/",
-      "destination": "/meta-prompts/index.html"
+      "source": "/privacidade",
+      "has": [{ "type": "host", "value": "raynern.com.br" }],
+      "destination": "/privacidade/index.html"
+    },
+    {
+      "source": "/privacidade/",
+      "has": [{ "type": "host", "value": "raynern.com.br" }],
+      "destination": "/privacidade/index.html"
     },
     {
       "source": "/elitedarkacademy",

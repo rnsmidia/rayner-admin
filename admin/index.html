@@ -1308,6 +1308,26 @@ select.inp { cursor:pointer; }
 .dg-o-cd{color:#c4b5fd}.dg-o-fl{color:#93c5fd}.dg-o-pg{color:#fca5a5}.dg-o-bg{color:#fde68a}.dg-o-tl{color:#e5e7eb}
 .dg-ln .err{background:rgba(248,113,113,.09)}
 .dg-leg{display:flex;gap:14px;font-size:11px;color:#8a87a8;margin-top:10px;flex-wrap:wrap}
+/* ── Meta-Prompts (cadastros) ── */
+.mp-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;margin-bottom:16px}
+@media (max-width:1000px){.mp-grid{grid-template-columns:1fr}}
+.mp-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 18px}
+.mp-box-t{font-size:12px;font-weight:700;color:var(--text);margin-bottom:12px}
+.mp-box-t span{font-weight:400;color:var(--muted)}
+.mp-dias{display:flex;align-items:flex-end;gap:5px;height:110px}
+.mp-dia{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
+.mp-dia i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#a855f7,#ec4899);min-height:2px}
+.mp-dia b{font-size:10px;color:var(--text2);font-weight:600}
+.mp-dia small{font-size:9px;color:var(--muted);white-space:nowrap}
+.mp-bar{margin-bottom:9px}
+.mp-bar-l{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px}
+.mp-bar-l b{color:var(--text)}
+.mp-bar-t{height:7px;border-radius:6px;background:var(--subtle);overflow:hidden}
+.mp-bar-t i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#a855f7,#ec4899)}
+.mp-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;min-width:60px}
+.mp-f.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mp-chip{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap;background:var(--subtle);color:var(--text2);border:1px solid var(--border)}
+.mp-row-off td{opacity:.45}
 </style>
 </head>
 <body>
@@ -1452,6 +1472,14 @@ select.inp { cursor:pointer; }
           <div>
             <div class="prod-name">Contatos</div>
             <div class="prod-tag">Todos os produtos</div>
+          </div>
+        </button>
+        <!-- Meta-Prompts (cadastros da página grátis) — SOMENTE MASTER -->
+        <button class="prod-btn" id="btn-metaprompts" onclick="switchProduct('metaprompts')" style="display:none">
+          <div class="prod-icon">🧠</div>
+          <div>
+            <div class="prod-name">Meta-Prompts</div>
+            <div class="prod-tag">Cadastros da página grátis</div>
           </div>
         </button>
 
@@ -2850,6 +2878,70 @@ select.inp { cursor:pointer; }
         </div>
       </div>
 
+      <!-- ── META-PROMPTS — cadastros da página grátis (somente master) ── -->
+      <div class="prod-panel" id="panel-metaprompts">
+        <div class="stats-grid" style="margin-bottom:20px">
+          <div class="stat-card"><div class="stat-icon-wrap purple">🧠</div>
+            <div><div class="stat-label">Cadastros</div><div class="stat-val purple" id="mp-total">—</div><div class="stat-sub" id="mp-total-sub"></div></div></div>
+          <div class="stat-card"><div class="stat-icon-wrap yellow">📅</div>
+            <div><div class="stat-label">Hoje</div><div class="stat-val yellow" id="mp-hoje">—</div></div></div>
+          <div class="stat-card"><div class="stat-icon-wrap green">📆</div>
+            <div><div class="stat-label">Últimos 7 dias</div><div class="stat-val green" id="mp-semana">—</div></div></div>
+          <div class="stat-card"><div class="stat-icon-wrap orange">🎬</div>
+            <div><div class="stat-label">Usam o Flow</div><div class="stat-val" style="color:var(--orange)" id="mp-flow">—</div><div class="stat-sub" id="mp-flow-sub"></div></div></div>
+        </div>
+
+        <div class="mp-grid">
+          <div class="mp-box"><div class="mp-box-t">Cadastros por dia <span>(últimos 14 dias)</span></div><div class="mp-dias" id="mp-dias"></div></div>
+          <div class="mp-box"><div class="mp-box-t">Fase do canal</div><div id="mp-fases"></div></div>
+          <div class="mp-box"><div class="mp-box-t">De onde vieram</div><div id="mp-origens"></div></div>
+        </div>
+
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 18px;margin-bottom:16px">
+          <div class="toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+            <span class="mp-lbl">Fase</span>
+            <button class="btn-sm mp-f" data-k="fase" data-v="">Todas</button>
+            <button class="btn-sm mp-f" data-k="fase" data-v="sem_canal">Ainda sem canal</button>
+            <button class="btn-sm mp-f" data-k="fase" data-v="sem_monetizar">Canal sem monetizar</button>
+            <button class="btn-sm mp-f" data-k="fase" data-v="monetizado">Já monetizado</button>
+            <button class="btn-sm mp-f" data-k="fase" data-v="-">Não respondeu</button>
+          </div>
+          <div class="toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+            <span class="mp-lbl">Flow</span>
+            <button class="btn-sm mp-f" data-k="flow" data-v="">Todos</button>
+            <button class="btn-sm mp-f" data-k="flow" data-v="sim">Usa o Flow</button>
+            <button class="btn-sm mp-f" data-k="flow" data-v="nao">Não usa</button>
+            <button class="btn-sm mp-f" data-k="flow" data-v="-">Não respondeu</button>
+          </div>
+          <div class="toolbar" style="flex-wrap:wrap;gap:8px">
+            <span class="mp-lbl">Origem</span>
+            <select id="mp-origem" onchange="mpF.origem=this.value;mpRender()" style="background:var(--subtle);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px"><option value="">Todas</option></select>
+            <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-left:8px"><input type="checkbox" id="mp-ver-sairam" onchange="mpRender()"> mostrar quem saiu da lista</label>
+            <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px"><input type="checkbox" id="mp-ver-testes" onchange="mpRender()"> mostrar testes</label>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-wrap">
+            <input type="text" id="mp-busca" placeholder="Buscar por nome, e-mail ou WhatsApp..." oninput="mpRender()" />
+          </div>
+          <button class="btn-sm accent" onclick="mpExportar()">⬇ Baixar planilha</button>
+          <button class="btn-sm" onclick="loadMetaPrompts()">↻ Atualizar</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px" id="mp-mostrando"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th>Fase</th><th>Flow</th><th>Origem</th><th>E-mail de boas-vindas</th><th>Cadastro</th><th></th>
+            </tr></thead>
+            <tbody id="mp-tbody">
+              <tr><td colspan="10"><div class="empty-state"><div class="icon">🧠</div><p>Carregando...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="prod-panel" id="panel-links">
         <div class="sec-panel active" id="links-main">
 
@@ -4187,7 +4279,7 @@ function showApp(login) {
   // Base de contatos: só o master. Reúne clientes+leads de todos os produtos e
   // dispara e-mail em nome do domínio — não é para todo admin "full".
   const soMaster = ROLE === 'master' ? '' : 'none';
-  ['btn-contatos', 'lbl-base', 'btn-caderno', 'btn-operacao', 'lbl-produtora'].forEach(id => {
+  ['btn-contatos', 'btn-metaprompts', 'lbl-base', 'btn-caderno', 'btn-operacao', 'lbl-produtora'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = soMaster;
   });
@@ -4266,7 +4358,7 @@ async function apiCall(action, extra = {}) {
 }
 
 // ── NAV ───────────────────────────────────────
-const prodLabels = { overview:'Overview', cenadrop: 'CenaDrop', narrativa: 'Narrativa IA', nexus: 'Nexus Saúde', caderno: 'Caderno do Seu Zé', operacao: 'Operação YouTube', monitor: 'Sistema', academy: 'Elite Dark Academy', contatos: 'Contatos', links: 'Links Hub', ytbot: 'Bot Comentários', equipe: 'Equipe', acessos: 'Acessos' };
+const prodLabels = { overview:'Overview', cenadrop: 'CenaDrop', narrativa: 'Narrativa IA', nexus: 'Nexus Saúde', caderno: 'Caderno do Seu Zé', operacao: 'Operação YouTube', monitor: 'Sistema', academy: 'Elite Dark Academy', contatos: 'Contatos', metaprompts: 'Meta-Prompts', links: 'Links Hub', ytbot: 'Bot Comentários', equipe: 'Equipe', acessos: 'Acessos' };
 
 function toggleMobileSidebar() {
   document.getElementById('sidebar-main').classList.toggle('mobile-open');
@@ -4309,6 +4401,7 @@ function switchProduct(prod) {
   if (prod === 'monitor')   { switchSection('monitor',   'usage'); loadMonitor(); }
   if (prod === 'academy')   { switchSection('academy',   'dashboard'); loadEdaMembers(); }
   if (prod === 'links')     { document.getElementById('bc-sec').textContent = 'Todos os Links'; }
+  if (prod === 'metaprompts') { document.getElementById('bc-sec').textContent = 'Cadastros da página grátis'; loadMetaPrompts(); }
   if (prod === 'ytbot')    { switchSection('ytbot', 'main'); loadYtbot(); }
   if (prod === 'equipe')   { switchSection('equipe', curSec['equipe'] || 'kanban'); loadEquipe(); }
   if (prod === 'acessos')  { document.getElementById('bc-sec').textContent = 'Admin Master'; loadAcessos(); }
@@ -7854,6 +7947,178 @@ function exportListaEsperaCSV() {
   const a    = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: nome });
   document.body.appendChild(a); a.click(); a.remove();
   toast(dados.length + ' registro(s) exportado(s).');
+}
+
+// ── META-PROMPTS — cadastros da página grátis (somente master) ───
+// Os dados vêm de visitantes: TUDO que vai pra tela passa por mpEsc().
+let mpLeads = [];
+const mpF = { fase: '', flow: '', origem: '' };
+const MP_FASE  = { sem_canal: 'Ainda sem canal', sem_monetizar: 'Canal sem monetizar', monetizado: 'Já monetizado' };
+const MP_FLOW  = { sim: 'Usa', nao: 'Não usa' };
+const mpEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+// Origem legível: marcação do link (utm_source) > anúncio (fbclid/gclid) > site que mandou > direto.
+function mpOrigem(r) {
+  const n = { ig: 'Instagram', instagram: 'Instagram', fb: 'Facebook', facebook: 'Facebook', yt: 'YouTube', youtube: 'YouTube', tiktok: 'TikTok', whatsapp: 'WhatsApp', wa: 'WhatsApp', email: 'E-mail' };
+  // A página grava utm_source='direto' quando o link não tem marcação — aí ainda vale olhar anúncio/site de origem.
+  const u = [r.utm_source, r.src].map(x => (x || '').trim()).find(x => x && x.toLowerCase() !== 'direto') || '';
+  if (u) return n[u.toLowerCase()] || u;
+  if (r.fbclid) return 'Anúncio Meta';
+  if (r.gclid)  return 'Anúncio Google';
+  if (r.referrer) {
+    try {
+      const h = new URL(r.referrer).hostname.replace(/^www\./, '');
+      if (/instagram/.test(h)) return 'Instagram';
+      if (/facebook|fb\./.test(h)) return 'Facebook';
+      if (/youtube|youtu\.be/.test(h)) return 'YouTube';
+      if (/google\./.test(h)) return 'Google';
+      if (/raynern\.com\.br$/.test(h)) return 'Direto';
+      return h;
+    } catch { /* referrer inválido */ }
+  }
+  return 'Direto';
+}
+
+async function loadMetaPrompts() {
+  const r = await apiCall('metaprompts-leads');
+  if (r.error) { toast(r.error, 'error'); return; }
+  mpLeads = (r.leads || []).map(l => ({ ...l, _origem: mpOrigem(l) }));
+  const origens = [...new Set(mpLeads.filter(l => !l.teste).map(l => l._origem))].sort();
+  const sel = document.getElementById('mp-origem');
+  sel.innerHTML = '<option value="">Todas</option>' + origens.map(o => `<option value="${mpEsc(o)}">${mpEsc(o)}</option>`).join('');
+  if (!origens.includes(mpF.origem)) mpF.origem = '';
+  sel.value = mpF.origem;
+  mpResumo();
+  mpRender();
+}
+
+// Números e gráficos: sempre sem testes. Quem saiu da lista conta como cadastro.
+function mpResumo() {
+  const reais = mpLeads.filter(l => !l.teste);
+  const el = id => document.getElementById(id);
+  const hoje0 = new Date(); hoje0.setHours(0,0,0,0);
+  const sem = Date.now() - 7*864e5;
+  const sairam = reais.filter(l => l.descadastrado_em).length;
+  el('mp-total').textContent = reais.length;
+  el('mp-total-sub').textContent = sairam ? sairam + ' saíram da lista' : '';
+  el('mp-hoje').textContent = reais.filter(l => new Date(l.created_at) >= hoje0).length;
+  el('mp-semana').textContent = reais.filter(l => new Date(l.created_at).getTime() >= sem).length;
+  const resp = reais.filter(l => l.usa_flow);
+  const flow = resp.filter(l => l.usa_flow === 'sim').length;
+  el('mp-flow').textContent = flow;
+  el('mp-flow-sub').textContent = resp.length ? `${Math.round(flow*100/resp.length)}% de quem respondeu` : 'ninguém respondeu ainda';
+
+  // Por dia (14 dias, horário do navegador)
+  const dias = [];
+  for (let i = 13; i >= 0; i--) { const d = new Date(hoje0); d.setDate(d.getDate() - i); dias.push(d); }
+  const cont = dias.map(d => { const f = new Date(d); f.setDate(f.getDate()+1); return reais.filter(l => { const c = new Date(l.created_at); return c >= d && c < f; }).length; });
+  const max = Math.max(1, ...cont);
+  el('mp-dias').innerHTML = dias.map((d, i) =>
+    `<div class="mp-dia" title="${d.toLocaleDateString('pt-BR')}: ${cont[i]}"><b>${cont[i] || ''}</b><i style="height:${Math.round(cont[i]*80/max)}%"></i><small>${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}</small></div>`).join('');
+
+  const barras = (pares) => {
+    const tot = Math.max(1, pares.reduce((s, p) => s + p[1], 0));
+    return pares.length ? pares.map(([nome, n]) =>
+      `<div class="mp-bar"><div class="mp-bar-l"><span>${mpEsc(nome)}</span><b>${n} · ${Math.round(n*100/tot)}%</b></div><div class="mp-bar-t"><i style="width:${Math.round(n*100/tot)}%"></i></div></div>`).join('')
+      : '<div style="font-size:12px;color:var(--muted)">Sem dados ainda.</div>';
+  };
+  const fases = Object.keys(MP_FASE).map(k => [MP_FASE[k], reais.filter(l => l.fase === k).length]);
+  fases.push(['Não respondeu', reais.filter(l => !l.fase).length]);
+  el('mp-fases').innerHTML = barras(reais.length ? fases : []);
+  const porOrigem = {};
+  reais.forEach(l => { porOrigem[l._origem] = (porOrigem[l._origem] || 0) + 1; });
+  el('mp-origens').innerHTML = barras(Object.entries(porOrigem).sort((a, b) => b[1] - a[1]).slice(0, 6));
+}
+
+function mpFiltrados() {
+  const verTestes = document.getElementById('mp-ver-testes')?.checked;
+  const verSairam = document.getElementById('mp-ver-sairam')?.checked;
+  const q = (document.getElementById('mp-busca')?.value || '').toLowerCase().trim();
+  const qd = q.replace(/\D/g, '');
+  return mpLeads.filter(l => {
+    if (l.teste && !verTestes) return false;
+    if (l.descadastrado_em && !verSairam) return false;
+    if (mpF.fase === '-' ? l.fase : (mpF.fase && l.fase !== mpF.fase)) return false;
+    if (mpF.flow === '-' ? l.usa_flow : (mpF.flow && l.usa_flow !== mpF.flow)) return false;
+    if (mpF.origem && l._origem !== mpF.origem) return false;
+    if (q && !((l.nome || '').toLowerCase().includes(q) || (l.email || '').toLowerCase().includes(q) || (qd && (l.whatsapp || '').includes(qd)))) return false;
+    return true;
+  });
+}
+
+function mpZap(d) {
+  d = String(d || '');
+  if (d.startsWith('55') && d.length >= 12) return `(${d.slice(2,4)}) ${d.slice(4, d.length-4)}-${d.slice(-4)}`;
+  return '+' + d;
+}
+
+function mpRender() {
+  document.querySelectorAll('.mp-f').forEach(b => b.classList.toggle('active', mpF[b.dataset.k] === b.dataset.v));
+  const lista = mpFiltrados();
+  const tb = document.getElementById('mp-tbody');
+  document.getElementById('mp-mostrando').textContent = `Mostrando ${lista.length} de ${mpLeads.filter(l => !l.teste).length} cadastros`;
+  if (!lista.length) {
+    tb.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="icon">🧠</div><p>${mpLeads.length ? 'Nenhum cadastro com esses filtros.' : 'Nenhum cadastro ainda.'}</p></div></td></tr>`;
+    return;
+  }
+  tb.innerHTML = lista.map((l, i) => {
+    const bv = l.boas_vindas_em ? '<span style="color:var(--green)">✓ enviado</span>'
+      : l.boas_vindas_erro ? `<span style="color:var(--red)" title="${mpEsc(l.boas_vindas_erro)}">✗ falhou</span>`
+      : '<span style="color:var(--muted)">—</span>';
+    const tags = (l.teste ? ' <span class="mp-chip">teste</span>' : '') + (l.descadastrado_em ? ' <span class="mp-chip">saiu da lista</span>' : '');
+    const camp = [l.utm_medium, l.utm_campaign, l.utm_content].filter(Boolean).join(' · ');
+    return `<tr class="${l.teste || l.descadastrado_em ? 'mp-row-off' : ''}">
+      <td style="color:var(--muted);font-size:12px">${i + 1}</td>
+      <td style="font-weight:600">${mpEsc(l.nome) || '—'}${tags}</td>
+      <td style="color:var(--text2)">${mpEsc(l.email)}</td>
+      <td>${l.whatsapp ? `<a href="https://wa.me/${mpEsc(String(l.whatsapp).replace(/\D/g,''))}" target="_blank" rel="noopener" style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--green);text-decoration:none;white-space:nowrap">📱 ${mpEsc(mpZap(l.whatsapp))}</a>` : '—'}</td>
+      <td>${l.fase ? `<span class="mp-chip">${mpEsc(MP_FASE[l.fase] || l.fase)}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
+      <td>${l.usa_flow ? mpEsc(MP_FLOW[l.usa_flow] || l.usa_flow) : '<span style="color:var(--muted)">—</span>'}</td>
+      <td><span title="${mpEsc(camp)}">${mpEsc(l._origem)}</span></td>
+      <td>${bv}</td>
+      <td style="color:var(--muted);font-size:12px;white-space:nowrap">${fmtDate(l.created_at)} ${new Date(l.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</td>
+      <td><div class="actions">
+        <button class="btn-icon" title="Copiar e-mail" data-mp-copiar="${mpEsc(l.email)}">📋</button>
+        <button class="btn-icon" title="${l.teste ? 'Desmarcar teste' : 'Marcar como teste (some dos números)'}" data-mp-teste="${mpEsc(l.id)}">${l.teste ? '↩️' : '🧪'}</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+document.addEventListener('click', async e => {
+  const f = e.target.closest('.mp-f');
+  if (f) { mpF[f.dataset.k] = f.dataset.v; mpRender(); return; }
+  const c = e.target.closest('[data-mp-copiar]');
+  if (c) { navigator.clipboard.writeText(c.dataset.mpCopiar); toast('E-mail copiado!'); return; }
+  const t = e.target.closest('[data-mp-teste]');
+  if (t) {
+    const l = mpLeads.find(x => x.id === t.dataset.mpTeste); if (!l) return;
+    const r = await apiCall('metaprompts-teste', { id: l.id, teste: !l.teste });
+    if (r.ok) { l.teste = !l.teste; mpResumo(); mpRender(); toast(l.teste ? 'Marcado como teste.' : 'Voltou a contar.'); }
+    else toast(r.error || 'Erro ao atualizar.', 'error');
+  }
+});
+
+// Planilha = o que está filtrado na tela (ex.: só "já monetizado" que usa o Flow).
+function mpExportar() {
+  const dados = mpFiltrados();
+  if (!dados.length) { toast('Nenhum cadastro para baixar.', 'error'); return; }
+  const rows = [['Nome','Email','WhatsApp','Fase do canal','Usa o Flow','Origem','utm_source','utm_medium','utm_campaign','utm_content','Boas-vindas','Saiu da lista','Teste','Cadastro']];
+  dados.forEach(l => rows.push([
+    l.nome || '', l.email || '', l.whatsapp || '',
+    MP_FASE[l.fase] || '', l.usa_flow === 'sim' ? 'sim' : l.usa_flow === 'nao' ? 'nao' : '',
+    l._origem, l.utm_source || '', l.utm_medium || '', l.utm_campaign || '', l.utm_content || '',
+    l.boas_vindas_em ? 'enviado' : l.boas_vindas_erro ? 'falhou' : '',
+    l.descadastrado_em ? 'sim' : '', l.teste ? 'sim' : '',
+    new Date(l.created_at).toLocaleString('pt-BR'),
+  ]));
+  // ; e BOM: abre direto no Excel em português sem bagunçar acento nem colunas.
+  // Célula que começa com = + - @ ganha ' na frente (evita fórmula vinda do visitante).
+  const cel = v => { let s = String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const csv = '\ufeff' + rows.map(r => r.map(cel).join(';')).join('\n');
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: `meta-prompts-cadastros-${new Date().toISOString().slice(0,10)}.csv` });
+  document.body.appendChild(a); a.click(); a.remove();
+  toast(dados.length + ' cadastro(s) na planilha.');
 }
 
 // ── EDA MEMBROS (Discord) ─────────────────────
